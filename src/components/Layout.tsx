@@ -1,15 +1,17 @@
 import { LayoutDashboard, Moon, Settings, Sparkles, Star, Sun, Target, Trophy } from 'lucide-react'
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { NavLink, Outlet } from 'react-router-dom'
+import { AssistantWidget } from '../features/assistant/AssistantWidget'
+import { useT } from '../i18n'
 import { useWishStore } from '../store/useWishStore'
 
 const NAV = [
-  { to: '/', label: 'Inicio', icon: LayoutDashboard },
-  { to: '/deseos', label: 'Deseos', icon: Star },
-  { to: '/setup', label: 'Mi Setup', icon: Sparkles },
-  { to: '/metas', label: 'Metas', icon: Target },
-  { to: '/logrados', label: 'Logrados', icon: Trophy },
-  { to: '/ajustes', label: 'Ajustes', icon: Settings },
+  { to: '/', key: 'home', icon: LayoutDashboard },
+  { to: '/deseos', key: 'wishes', icon: Star },
+  { to: '/setup', key: 'setup', icon: Sparkles },
+  { to: '/metas', key: 'goals', icon: Target },
+  { to: '/logrados', key: 'achieved', icon: Trophy },
+  { to: '/ajustes', key: 'settings', icon: Settings },
 ]
 
 function navClass({ isActive }: { isActive: boolean }) {
@@ -20,16 +22,38 @@ function navClass({ isActive }: { isActive: boolean }) {
   }`
 }
 
-export function Layout() {
+const darkQuery = () => window.matchMedia('(prefers-color-scheme: dark)')
+
+/** Aplica el tema elegido (oscuro, claro o el del sistema) y devuelve si se ve oscuro. */
+function useApplyTheme() {
   const theme = useWishStore((s) => s.theme)
-  const setTheme = useWishStore((s) => s.setTheme)
+  const [systemDark, setSystemDark] = useState(() => darkQuery().matches)
 
   useEffect(() => {
-    document.documentElement.classList.toggle('dark', theme === 'dark')
-  }, [theme])
+    const mq = darkQuery()
+    const onChange = () => setSystemDark(mq.matches)
+    mq.addEventListener('change', onChange)
+    return () => mq.removeEventListener('change', onChange)
+  }, [])
 
-  const ThemeIcon = theme === 'dark' ? Sun : Moon
-  const toggleTheme = () => setTheme(theme === 'dark' ? 'light' : 'dark')
+  const isDark = theme === 'dark' || (theme === 'system' && systemDark)
+  useEffect(() => {
+    document.documentElement.classList.toggle('dark', isDark)
+  }, [isDark])
+  return isDark
+}
+
+export function Layout() {
+  const setTheme = useWishStore((s) => s.setTheme)
+  const { t, lang } = useT()
+  const isDark = useApplyTheme()
+
+  useEffect(() => {
+    document.documentElement.lang = lang
+  }, [lang])
+
+  const ThemeIcon = isDark ? Sun : Moon
+  const toggleTheme = () => setTheme(isDark ? 'light' : 'dark')
 
   return (
     <div className="min-h-screen md:flex">
@@ -42,16 +66,16 @@ export function Layout() {
           <span className="text-lg font-semibold tracking-tight">Wishboard</span>
         </div>
         <nav className="flex flex-1 flex-col gap-1">
-          {NAV.map(({ to, label, icon: Icon }) => (
+          {NAV.map(({ to, key, icon: Icon }) => (
             <NavLink key={to} to={to} end={to === '/'} className={navClass}>
               <Icon size={18} />
-              {label}
+              {t(`nav.${key}`)}
             </NavLink>
           ))}
         </nav>
         <button className="btn-ghost justify-start" onClick={toggleTheme}>
           <ThemeIcon size={18} />
-          {theme === 'dark' ? 'Tema claro' : 'Tema oscuro'}
+          {isDark ? t('nav.lightTheme') : t('nav.darkTheme')}
         </button>
       </aside>
 
@@ -63,18 +87,18 @@ export function Layout() {
           </div>
           <span className="font-semibold">Wishboard</span>
         </div>
-        <button className="btn-ghost p-2" onClick={toggleTheme} aria-label="Cambiar tema">
+        <button className="btn-ghost p-2" onClick={toggleTheme} aria-label={t('nav.toggleTheme')}>
           <ThemeIcon size={18} />
         </button>
       </header>
 
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 pt-6 pb-28 md:px-8 md:py-10">
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 pt-6 pb-32 md:px-8 md:pt-10 md:pb-28">
         <Outlet />
       </main>
 
       {/* Navegación inferior móvil */}
       <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-6 border-t border-zinc-200 bg-zinc-50/95 backdrop-blur md:hidden dark:border-zinc-800 dark:bg-zinc-950/95">
-        {NAV.map(({ to, label, icon: Icon }) => (
+        {NAV.map(({ to, key, icon: Icon }) => (
           <NavLink
             key={to}
             to={to}
@@ -86,10 +110,12 @@ export function Layout() {
             }
           >
             <Icon size={20} />
-            {label}
+            {t(`nav.${key}`)}
           </NavLink>
         ))}
       </nav>
+
+      <AssistantWidget />
     </div>
   )
 }
