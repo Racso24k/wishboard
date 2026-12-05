@@ -1,0 +1,59 @@
+export type Priority = 'alta' | 'media' | 'baja'
+export type WishStatus = 'deseado' | 'ahorrando' | 'comprado'
+export type GoalType = 'estudio' | 'personal' | 'laboral'
+export type GoalStatus = 'pendiente' | 'en_progreso' | 'logrado'
+export type Theme = 'dark' | 'light'
+
+export interface Category {
+  id: string
+  name: string
+  /** clave de icono definida en lib/icons.ts */
+  icon: string
+}
+
+export interface Wish {
+  id: string
+  name: string
+  categoryId: string
+  imageUrl?: string
+  /** precio estimado en soles (PEN) */
+  price: number
+  link?: string
+  priority: Priority
+  status: WishStatus
+  /** monto ya ahorrado para este deseo */
+  saved: number
+  notes?: string
+  createdAt: string
+  purchasedAt?: string
+}
+
+export interface Milestone {
+  id: string
+  title: string
+  done: boolean
+}
+
+export interface Goal {
+  id: string
+  title: string
+  description?: string
+  type: GoalType
+  targetDate?: string
+  status: GoalStatus
+  /** progreso manual (0-100), solo se usa si la meta no tiene hitos */
+  progress: number
+  milestones: Milestone[]
+  createdAt: string
+  achievedAt?: string
+}
+
+/** slotKey -> wishId asignado */
+export type SetupMap = Record<string, string | undefined>
+
+export interface AppData {
+  categories: Category[]
+  wishes: Wish[]
+  goals: Goal[]
+  setup: SetupMap
+}
