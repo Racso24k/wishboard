@@ -1,10 +1,12 @@
 import { Plus, X } from 'lucide-react'
 import { type FormEvent, useState } from 'react'
+import { useT } from '../../i18n'
 import { newId } from '../../lib/format'
 import { type GoalInput, useWishStore } from '../../store/useWishStore'
 import type { Goal, GoalStatus, GoalType, Milestone } from '../../types'
 
 export function GoalForm({ goal, onDone }: { goal?: Goal; onDone: () => void }) {
+  const { t } = useT()
   const addGoal = useWishStore((s) => s.addGoal)
   const updateGoal = useWishStore((s) => s.updateGoal)
 
@@ -27,7 +29,7 @@ export function GoalForm({ goal, onDone }: { goal?: Goal; onDone: () => void }) 
 
   function submit(e: FormEvent) {
     e.preventDefault()
-    if (!title.trim()) return setError('Ponle un título a la meta.')
+    if (!title.trim()) return setError(t('goalForm.errTitle'))
     const input: GoalInput = {
       title: title.trim(),
       description: description.trim() || undefined,
@@ -45,38 +47,38 @@ export function GoalForm({ goal, onDone }: { goal?: Goal; onDone: () => void }) 
   return (
     <form onSubmit={submit} className="grid gap-4">
       <div>
-        <label className="label" htmlFor="g-title">Meta</label>
-        <input id="g-title" className="input" autoFocus value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Ej. Terminar Ingeniería de Software" />
+        <label className="label" htmlFor="g-title">{t('goalForm.title')}</label>
+        <input id="g-title" className="input" autoFocus value={title} onChange={(e) => setTitle(e.target.value)} placeholder={t('goalForm.titlePlaceholder')} />
       </div>
       <div>
-        <label className="label" htmlFor="g-desc">Descripción</label>
+        <label className="label" htmlFor="g-desc">{t('goalForm.description')}</label>
         <textarea id="g-desc" className="input min-h-16" value={description} onChange={(e) => setDescription(e.target.value)} />
       </div>
       <div className="grid gap-4 sm:grid-cols-3">
         <div>
-          <label className="label" htmlFor="g-type">Tipo</label>
+          <label className="label" htmlFor="g-type">{t('goalForm.type')}</label>
           <select id="g-type" className="input" value={type} onChange={(e) => setType(e.target.value as GoalType)}>
-            <option value="estudio">Estudio</option>
-            <option value="personal">Personal</option>
-            <option value="laboral">Laboral</option>
+            <option value="estudio">{t('goalType.estudio')}</option>
+            <option value="personal">{t('goalType.personal')}</option>
+            <option value="laboral">{t('goalType.laboral')}</option>
           </select>
         </div>
         <div>
-          <label className="label" htmlFor="g-status">Estado</label>
+          <label className="label" htmlFor="g-status">{t('goalForm.status')}</label>
           <select id="g-status" className="input" value={status} onChange={(e) => setStatus(e.target.value as GoalStatus)}>
-            <option value="pendiente">Pendiente</option>
-            <option value="en_progreso">En progreso</option>
-            <option value="logrado">Logrado</option>
+            <option value="pendiente">{t('goalStatus.pendiente')}</option>
+            <option value="en_progreso">{t('goalStatus.en_progreso')}</option>
+            <option value="logrado">{t('goalStatus.logrado')}</option>
           </select>
         </div>
         <div>
-          <label className="label" htmlFor="g-date">Fecha objetivo</label>
+          <label className="label" htmlFor="g-date">{t('goalForm.targetDate')}</label>
           <input id="g-date" className="input" type="date" value={targetDate} onChange={(e) => setTargetDate(e.target.value)} />
         </div>
       </div>
 
       <div>
-        <span className="label">Hitos (el progreso se calcula con ellos)</span>
+        <span className="label">{t('goalForm.milestones')}</span>
         <ul className="mb-2 grid gap-1">
           {milestones.map((m) => (
             <li key={m.id} className="flex items-center gap-2 rounded-lg bg-zinc-100 px-3 py-1.5 text-sm dark:bg-zinc-800/60">
@@ -87,7 +89,7 @@ export function GoalForm({ goal, onDone }: { goal?: Goal; onDone: () => void }) 
                 className="accent-emerald-500"
               />
               <span className={`flex-1 ${m.done ? 'text-zinc-400 line-through' : ''}`}>{m.title}</span>
-              <button type="button" className="text-zinc-400 hover:text-red-500" onClick={() => setMilestones((list) => list.filter((x) => x.id !== m.id))} aria-label="Quitar hito">
+              <button type="button" className="text-zinc-400 hover:text-red-500" onClick={() => setMilestones((list) => list.filter((x) => x.id !== m.id))} aria-label={t('goalForm.removeMilestone')}>
                 <X size={14} />
               </button>
             </li>
@@ -104,9 +106,9 @@ export function GoalForm({ goal, onDone }: { goal?: Goal; onDone: () => void }) 
                 addMilestone()
               }
             }}
-            placeholder="Nuevo hito y Enter"
+            placeholder={t('goalForm.milestonePlaceholder')}
           />
-          <button type="button" className="btn-ghost border border-zinc-300 dark:border-zinc-700" onClick={addMilestone} aria-label="Agregar hito">
+          <button type="button" className="btn-ghost border border-zinc-300 dark:border-zinc-700" onClick={addMilestone} aria-label={t('goalForm.addMilestone')}>
             <Plus size={16} />
           </button>
         </div>
@@ -114,15 +116,15 @@ export function GoalForm({ goal, onDone }: { goal?: Goal; onDone: () => void }) 
 
       {milestones.length === 0 && (
         <div>
-          <label className="label" htmlFor="g-progress">Progreso manual: {progress}%</label>
+          <label className="label" htmlFor="g-progress">{t('goalForm.manualProgress', { n: progress })}</label>
           <input id="g-progress" type="range" min="0" max="100" step="5" value={progress} onChange={(e) => setProgress(Number(e.target.value))} className="w-full accent-emerald-500" />
         </div>
       )}
 
       {error && <p className="text-sm text-red-500">{error}</p>}
       <div className="flex justify-end gap-2">
-        <button type="button" className="btn-ghost" onClick={onDone}>Cancelar</button>
-        <button type="submit" className="btn-primary">{goal ? 'Guardar cambios' : 'Crear meta'}</button>
+        <button type="button" className="btn-ghost" onClick={onDone}>{t('common.cancel')}</button>
+        <button type="submit" className="btn-primary">{goal ? t('common.saveChanges') : t('goalForm.create')}</button>
       </div>
     </form>
   )

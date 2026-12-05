@@ -3,12 +3,14 @@ import { useMemo, useState } from 'react'
 import { Modal } from '../../components/Modal'
 import { PageHeader, ProgressBar, StatCard, StatusBadge } from '../../components/ui'
 import { SETUP_GROUPS, SETUP_SLOTS, type SetupSlotDef } from '../../data/setupSlots'
+import { useT } from '../../i18n'
 import { clampPercent, formatPEN } from '../../lib/format'
 import { coveredAmount, wishProgress } from '../../lib/wish'
 import { useWishStore } from '../../store/useWishStore'
 import { WishForm } from '../wishes/WishForm'
 
 export function SetupPage() {
+  const { t } = useT()
   const wishes = useWishStore((s) => s.wishes)
   const setup = useWishStore((s) => s.setup)
   const assignSlot = useWishStore((s) => s.assignSlot)
@@ -31,25 +33,25 @@ export function SetupPage() {
 
   return (
     <>
-      <PageHeader title="Mi Setup" subtitle="Arma tu setup ideal pieza por pieza y mira cuánto falta." />
+      <PageHeader title={t('setup.title')} subtitle={t('setup.subtitle')} />
 
       <div className="mb-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard label="Costo total del setup" value={formatPEN(total)} icon={Wallet} hint={`${filled.length} de ${SETUP_SLOTS.length} piezas definidas`} />
-        <StatCard label="Ahorrado o comprado" value={formatPEN(covered)} icon={Banknote} />
-        <StatCard label="Falta" value={formatPEN(total - covered)} icon={Puzzle} accent="text-amber-500" />
-        <StatCard label="Piezas compradas" value={`${bought} / ${filled.length}`} icon={CheckCircle2} />
+        <StatCard label={t('setup.total')} value={formatPEN(total)} icon={Wallet} hint={t('dashboard.setupPieces', { filled: filled.length, total: SETUP_SLOTS.length })} />
+        <StatCard label={t('setup.covered')} value={formatPEN(covered)} icon={Banknote} />
+        <StatCard label={t('setup.missing')} value={formatPEN(total - covered)} icon={Puzzle} accent="text-amber-500" />
+        <StatCard label={t('setup.bought')} value={`${bought} / ${filled.length}`} icon={CheckCircle2} />
       </div>
       <div className="card mb-8 p-4">
         <div className="mb-2 flex justify-between text-sm">
-          <span className="font-medium">Avance del setup</span>
+          <span className="font-medium">{t('setup.progress')}</span>
           <span className="text-zinc-500 dark:text-zinc-400">{percent}%</span>
         </div>
         <ProgressBar value={percent} />
       </div>
 
-      {(Object.keys(SETUP_GROUPS) as SetupSlotDef['group'][]).map((group) => (
+      {SETUP_GROUPS.map((group) => (
         <section key={group} className="mb-8">
-          <h2 className="mb-3 text-sm font-semibold tracking-wide text-zinc-500 uppercase dark:text-zinc-400">{SETUP_GROUPS[group]}</h2>
+          <h2 className="mb-3 text-sm font-semibold tracking-wide text-zinc-500 uppercase dark:text-zinc-400">{t(`setup.groups.${group}`)}</h2>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {assigned
               .filter((a) => a.slot.group === group)
@@ -66,7 +68,7 @@ export function SetupPage() {
                     )}
                   </div>
                   <div className="min-w-0 flex-1">
-                    <p className="text-xs text-zinc-500 dark:text-zinc-400">{slot.label}</p>
+                    <p className="text-xs text-zinc-500 dark:text-zinc-400">{t(`setup.slots.${slot.key}`)}</p>
                     {wish ? (
                       <>
                         <p className="truncate text-sm font-semibold">{wish.name}</p>
@@ -76,14 +78,14 @@ export function SetupPage() {
                         </div>
                         {wish.status !== 'comprado' && <div className="mt-2"><ProgressBar value={wishProgress(wish)} /></div>}
                         <div className="mt-2 flex gap-1">
-                          <button className="btn-ghost px-2 py-1 text-xs" onClick={() => setPicking(slot)}><Link2 size={13} /> Cambiar</button>
-                          <button className="btn-ghost px-2 py-1 text-xs" onClick={() => assignSlot(slot.key, undefined)}><Unlink size={13} /> Quitar</button>
+                          <button className="btn-ghost px-2 py-1 text-xs" onClick={() => setPicking(slot)}><Link2 size={13} /> {t('setup.change')}</button>
+                          <button className="btn-ghost px-2 py-1 text-xs" onClick={() => assignSlot(slot.key, undefined)}><Unlink size={13} /> {t('setup.remove')}</button>
                         </div>
                       </>
                     ) : (
                       <div className="mt-1 flex flex-wrap gap-1">
-                        <button className="btn-ghost px-2 py-1 text-xs" onClick={() => setCreatingFor(slot)}><Plus size={13} /> Nuevo</button>
-                        <button className="btn-ghost px-2 py-1 text-xs" onClick={() => setPicking(slot)}><Link2 size={13} /> Elegir existente</button>
+                        <button className="btn-ghost px-2 py-1 text-xs" onClick={() => setCreatingFor(slot)}><Plus size={13} /> {t('setup.new')}</button>
+                        <button className="btn-ghost px-2 py-1 text-xs" onClick={() => setPicking(slot)}><Link2 size={13} /> {t('setup.pick')}</button>
                       </div>
                     )}
                   </div>
@@ -93,9 +95,9 @@ export function SetupPage() {
         </section>
       ))}
 
-      <Modal open={picking !== null} title={`Elegir: ${picking?.label ?? ''}`} onClose={() => setPicking(null)} size="sm">
+      <Modal open={picking !== null} title={t('setup.pickTitle', { slot: picking ? t(`setup.slots.${picking.key}`) : '' })} onClose={() => setPicking(null)} size="sm">
         {candidates.length === 0 ? (
-          <p className="text-sm text-zinc-500">No tienes deseos disponibles. Crea uno nuevo desde esta pieza.</p>
+          <p className="text-sm text-zinc-500">{t('setup.noCandidates')}</p>
         ) : (
           <ul className="grid gap-1">
             {candidates.map((w) => (
@@ -118,7 +120,7 @@ export function SetupPage() {
         )}
       </Modal>
 
-      <Modal open={creatingFor !== null} title={`Nuevo: ${creatingFor?.label ?? ''}`} onClose={() => setCreatingFor(null)}>
+      <Modal open={creatingFor !== null} title={t('setup.newTitle', { slot: creatingFor ? t(`setup.slots.${creatingFor.key}`) : '' })} onClose={() => setCreatingFor(null)}>
         {creatingFor && (
           <WishForm
             defaultCategoryId="setup"

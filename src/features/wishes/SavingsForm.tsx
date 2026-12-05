@@ -1,9 +1,11 @@
 import { type FormEvent, useState } from 'react'
+import { useT } from '../../i18n'
 import { formatPEN } from '../../lib/format'
 import { useWishStore } from '../../store/useWishStore'
 import type { Wish } from '../../types'
 
 export function SavingsForm({ wish, onDone }: { wish: Wish; onDone: () => void }) {
+  const { t } = useT()
   const addSavings = useWishStore((s) => s.addSavings)
   const [amount, setAmount] = useState('')
   const [mode, setMode] = useState<'add' | 'sub'>('add')
@@ -20,8 +22,8 @@ export function SavingsForm({ wish, onDone }: { wish: Wish; onDone: () => void }
   return (
     <form onSubmit={submit} className="grid gap-4">
       <div className="rounded-lg bg-zinc-100 p-3 text-sm dark:bg-zinc-800/60">
-        <p>Ahorrado: <strong>{formatPEN(wish.saved)}</strong> de {formatPEN(wish.price)}</p>
-        <p className="text-zinc-500 dark:text-zinc-400">Falta: {formatPEN(missing)}</p>
+        <p>{t('savings.savedOf', { saved: formatPEN(wish.saved), price: formatPEN(wish.price) })}</p>
+        <p className="text-zinc-500 dark:text-zinc-400">{t('savings.missing', { amount: formatPEN(missing) })}</p>
       </div>
       <div className="grid grid-cols-2 gap-2">
         {(['add', 'sub'] as const).map((m) => (
@@ -33,21 +35,21 @@ export function SavingsForm({ wish, onDone }: { wish: Wish; onDone: () => void }
               mode === m ? 'border-emerald-500 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400' : 'border-zinc-300 dark:border-zinc-700'
             }`}
           >
-            {m === 'add' ? 'Agregar ahorro' : 'Retirar'}
+            {m === 'add' ? t('savings.add') : t('savings.withdraw')}
           </button>
         ))}
       </div>
       <div>
-        <label className="label" htmlFor="s-amount">Monto (S/)</label>
+        <label className="label" htmlFor="s-amount">{t('savings.amount')}</label>
         <input id="s-amount" className="input" type="number" min="0.01" step="0.01" inputMode="decimal" autoFocus value={amount} onChange={(e) => setAmount(e.target.value)} />
         {mode === 'add' && missing > 0 && (
           <button type="button" className="mt-2 text-xs text-emerald-600 hover:underline dark:text-emerald-400" onClick={() => setAmount(String(missing))}>
-            Completar lo que falta ({formatPEN(missing)})
+            {t('savings.complete', { amount: formatPEN(missing) })}
           </button>
         )}
       </div>
       <div className="flex justify-end">
-        <button type="submit" className="btn-primary">Guardar</button>
+        <button type="submit" className="btn-primary">{t('common.save')}</button>
       </div>
     </form>
   )

@@ -1,11 +1,13 @@
 import { CalendarDays, Pencil, Trash2 } from 'lucide-react'
 import { GoalStatusBadge, ProgressBar } from '../../components/ui'
+import { useT } from '../../i18n'
 import { formatDate } from '../../lib/format'
-import { GOAL_TYPE_LABEL, goalProgress } from '../../lib/wish'
+import { goalProgress } from '../../lib/wish'
 import { useWishStore } from '../../store/useWishStore'
 import type { Goal } from '../../types'
 
 export function GoalCard({ goal, onEdit }: { goal: Goal; onEdit: () => void }) {
+  const { t, locale } = useT()
   const toggleMilestone = useWishStore((s) => s.toggleMilestone)
   const deleteGoal = useWishStore((s) => s.deleteGoal)
   const progress = goalProgress(goal)
@@ -16,14 +18,14 @@ export function GoalCard({ goal, onEdit }: { goal: Goal; onEdit: () => void }) {
         <div>
           <div className="mb-1.5 flex flex-wrap items-center gap-1.5">
             <GoalStatusBadge status={goal.status} />
-            <span className="text-xs text-zinc-500 dark:text-zinc-400">{GOAL_TYPE_LABEL[goal.type]}</span>
+            <span className="text-xs text-zinc-500 dark:text-zinc-400">{t(`goalType.${goal.type}`)}</span>
           </div>
           <h3 className="text-lg leading-snug font-semibold">{goal.title}</h3>
           {goal.description && <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">{goal.description}</p>}
         </div>
         <div className="flex shrink-0">
-          <button className="btn-ghost p-1.5" onClick={onEdit} title="Editar"><Pencil size={15} /></button>
-          <button className="btn-danger p-1.5" title="Eliminar" onClick={() => confirm(`¿Eliminar la meta "${goal.title}"?`) && deleteGoal(goal.id)}>
+          <button className="btn-ghost p-1.5" onClick={onEdit} title={t('common.edit')}><Pencil size={15} /></button>
+          <button className="btn-danger p-1.5" title={t('common.delete')} onClick={() => confirm(t('goals.confirmDelete', { name: goal.title })) && deleteGoal(goal.id)}>
             <Trash2 size={15} />
           </button>
         </div>
@@ -35,7 +37,7 @@ export function GoalCard({ goal, onEdit }: { goal: Goal; onEdit: () => void }) {
           <span className="flex items-center gap-1">
             {goal.targetDate && (
               <>
-                <CalendarDays size={13} /> Objetivo: {formatDate(goal.targetDate)}
+                <CalendarDays size={13} /> {t('goals.target', { date: formatDate(goal.targetDate, locale) })}
               </>
             )}
           </span>

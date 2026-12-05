@@ -25,7 +25,7 @@ export async function readBackup(file: File): Promise<AppData> {
   try {
     parsed = JSON.parse(text)
   } catch {
-    throw new Error('El archivo no es un JSON válido.')
+    throw new Error('errInvalidJson')
   }
   const backup = parsed as Partial<BackupFile>
   const data = backup?.data
@@ -37,7 +37,7 @@ export async function readBackup(file: File): Promise<AppData> {
     !Array.isArray(data.goals) ||
     typeof data.setup !== 'object'
   ) {
-    throw new Error('El archivo no parece un respaldo de Wishboard.')
+    throw new Error('errNotBackup')
   }
   return {
     categories: data.categories,

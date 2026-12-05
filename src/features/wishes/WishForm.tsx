@@ -1,4 +1,5 @@
 import { type FormEvent, useState } from 'react'
+import { useT } from '../../i18n'
 import { type WishInput, useWishStore } from '../../store/useWishStore'
 import type { Priority, Wish, WishStatus } from '../../types'
 
@@ -10,6 +11,7 @@ interface Props {
 }
 
 export function WishForm({ wish, defaultCategoryId, onDone, onCancel }: Props) {
+  const { t } = useT()
   const categories = useWishStore((s) => s.categories)
   const addWish = useWishStore((s) => s.addWish)
   const updateWish = useWishStore((s) => s.updateWish)
@@ -34,9 +36,9 @@ export function WishForm({ wish, defaultCategoryId, onDone, onCancel }: Props) {
     e.preventDefault()
     const price = Number(form.price)
     const saved = Number(form.saved || 0)
-    if (!form.name.trim()) return setError('Ponle un nombre.')
-    if (!Number.isFinite(price) || price < 0) return setError('El precio debe ser un número válido.')
-    if (!Number.isFinite(saved) || saved < 0) return setError('Lo ahorrado debe ser un número válido.')
+    if (!form.name.trim()) return setError(t('wishForm.errName'))
+    if (!Number.isFinite(price) || price < 0) return setError(t('wishForm.errPrice'))
+    if (!Number.isFinite(saved) || saved < 0) return setError(t('wishForm.errSaved'))
 
     const input: WishInput = {
       name: form.name.trim(),
@@ -60,13 +62,13 @@ export function WishForm({ wish, defaultCategoryId, onDone, onCancel }: Props) {
   return (
     <form onSubmit={submit} className="grid gap-4">
       <div>
-        <label className="label" htmlFor="w-name">Nombre</label>
-        <input id="w-name" className="input" autoFocus value={form.name} onChange={(e) => set('name', e.target.value)} placeholder="Ej. RTX 5070, iPhone, silla ergonómica" />
+        <label className="label" htmlFor="w-name">{t('wishForm.name')}</label>
+        <input id="w-name" className="input" autoFocus value={form.name} onChange={(e) => set('name', e.target.value)} placeholder={t('wishForm.namePlaceholder')} />
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
-          <label className="label" htmlFor="w-cat">Categoría</label>
+          <label className="label" htmlFor="w-cat">{t('wishForm.category')}</label>
           <select id="w-cat" className="input" value={form.categoryId} onChange={(e) => set('categoryId', e.target.value)}>
             {categories.map((c) => (
               <option key={c.id} value={c.id}>{c.name}</option>
@@ -74,36 +76,36 @@ export function WishForm({ wish, defaultCategoryId, onDone, onCancel }: Props) {
           </select>
         </div>
         <div>
-          <label className="label" htmlFor="w-prio">Prioridad</label>
+          <label className="label" htmlFor="w-prio">{t('wishForm.priority')}</label>
           <select id="w-prio" className="input" value={form.priority} onChange={(e) => set('priority', e.target.value as Priority)}>
-            <option value="alta">Alta</option>
-            <option value="media">Media</option>
-            <option value="baja">Baja</option>
+            <option value="alta">{t('priority.alta')}</option>
+            <option value="media">{t('priority.media')}</option>
+            <option value="baja">{t('priority.baja')}</option>
           </select>
         </div>
         <div>
-          <label className="label" htmlFor="w-price">Precio estimado (S/)</label>
+          <label className="label" htmlFor="w-price">{t('wishForm.price')}</label>
           <input id="w-price" className="input" type="number" min="0" step="0.01" inputMode="decimal" value={form.price} onChange={(e) => set('price', e.target.value)} placeholder="0.00" />
         </div>
         <div>
-          <label className="label" htmlFor="w-saved">Ya ahorrado (S/)</label>
+          <label className="label" htmlFor="w-saved">{t('wishForm.saved')}</label>
           <input id="w-saved" className="input" type="number" min="0" step="0.01" inputMode="decimal" value={form.saved} onChange={(e) => set('saved', e.target.value)} />
         </div>
         <div className="sm:col-span-2">
-          <label className="label" htmlFor="w-status">Estado</label>
+          <label className="label" htmlFor="w-status">{t('wishForm.status')}</label>
           <div id="w-status" className="grid grid-cols-3 gap-2">
             {(['deseado', 'ahorrando', 'comprado'] as WishStatus[]).map((st) => (
               <button
                 key={st}
                 type="button"
                 onClick={() => set('status', st)}
-                className={`rounded-lg border px-3 py-2 text-sm capitalize transition ${
+                className={`rounded-lg border px-3 py-2 text-sm transition ${
                   form.status === st
                     ? 'border-emerald-500 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
                     : 'border-zinc-300 dark:border-zinc-700'
                 }`}
               >
-                {st}
+                {t(`status.${st}`)}
               </button>
             ))}
           </div>
@@ -111,28 +113,28 @@ export function WishForm({ wish, defaultCategoryId, onDone, onCancel }: Props) {
       </div>
 
       <div>
-        <label className="label" htmlFor="w-img">Imagen (URL)</label>
-        <input id="w-img" className="input" type="url" value={form.imageUrl} onChange={(e) => set('imageUrl', e.target.value)} placeholder="https://... (clic derecho en una imagen > Copiar dirección)" />
+        <label className="label" htmlFor="w-img">{t('wishForm.image')}</label>
+        <input id="w-img" className="input" type="url" value={form.imageUrl} onChange={(e) => set('imageUrl', e.target.value)} placeholder={t('wishForm.imagePlaceholder')} />
         {form.imageUrl && (
           <img src={form.imageUrl} alt="" className="mt-2 h-24 rounded-lg object-contain" onError={(e) => (e.currentTarget.style.display = 'none')} />
         )}
       </div>
 
       <div>
-        <label className="label" htmlFor="w-link">Dónde comprarlo (link)</label>
+        <label className="label" htmlFor="w-link">{t('wishForm.link')}</label>
         <input id="w-link" className="input" type="url" value={form.link} onChange={(e) => set('link', e.target.value)} placeholder="https://..." />
       </div>
 
       <div>
-        <label className="label" htmlFor="w-notes">Notas</label>
-        <textarea id="w-notes" className="input min-h-20" value={form.notes} onChange={(e) => set('notes', e.target.value)} placeholder="Modelo exacto, color, por qué lo quieres..." />
+        <label className="label" htmlFor="w-notes">{t('wishForm.notes')}</label>
+        <textarea id="w-notes" className="input min-h-20" value={form.notes} onChange={(e) => set('notes', e.target.value)} placeholder={t('wishForm.notesPlaceholder')} />
       </div>
 
       {error && <p className="text-sm text-red-500">{error}</p>}
 
       <div className="flex justify-end gap-2">
-        <button type="button" className="btn-ghost" onClick={onCancel}>Cancelar</button>
-        <button type="submit" className="btn-primary">{wish ? 'Guardar cambios' : 'Agregar deseo'}</button>
+        <button type="button" className="btn-ghost" onClick={onCancel}>{t('common.cancel')}</button>
+        <button type="submit" className="btn-primary">{wish ? t('common.saveChanges') : t('wishForm.add')}</button>
       </div>
     </form>
   )

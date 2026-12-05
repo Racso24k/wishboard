@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { Modal } from '../../components/Modal'
 import { CategoryIcon, EmptyState, PageHeader } from '../../components/ui'
+import { useT } from '../../i18n'
 import { PRIORITY_WEIGHT } from '../../lib/wish'
 import { useWishStore } from '../../store/useWishStore'
 import type { Priority, Wish, WishStatus } from '../../types'
@@ -13,6 +14,7 @@ import { WishForm } from './WishForm'
 type SortKey = 'prioridad' | 'precio_asc' | 'precio_desc' | 'reciente' | 'progreso'
 
 export function WishesPage() {
+  const { t } = useT()
   const wishes = useWishStore((s) => s.wishes)
   const categories = useWishStore((s) => s.categories)
   const [params, setParams] = useSearchParams()
@@ -67,17 +69,17 @@ export function WishesPage() {
   return (
     <>
       <PageHeader
-        title="Deseos"
-        subtitle="Todo lo material que quieres conseguir."
+        title={t('wishes.title')}
+        subtitle={t('wishes.subtitle')}
         action={
           <button className="btn-primary" onClick={() => setEditing('new')}>
-            <Plus size={16} /> Nuevo deseo
+            <Plus size={16} /> {t('wishes.new')}
           </button>
         }
       />
 
       <div className="-mx-4 mb-4 flex gap-2 overflow-x-auto px-4 pb-1 md:mx-0 md:flex-wrap md:px-0">
-        <button className={chip(category === 'all')} onClick={() => setCategory('all')}>Todas</button>
+        <button className={chip(category === 'all')} onClick={() => setCategory('all')}>{t('common.all')}</button>
         {categories.map((c) => (
           <button key={c.id} className={chip(category === c.id)} onClick={() => setCategory(c.id)}>
             <CategoryIcon icon={c.icon} size={14} />
@@ -87,34 +89,32 @@ export function WishesPage() {
       </div>
 
       <div className="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <select className="input" value={status} onChange={(e) => setStatus(e.target.value as typeof status)} aria-label="Filtrar por estado">
-          <option value="activos">Pendientes (sin comprados)</option>
-          <option value="all">Todos los estados</option>
-          <option value="deseado">Solo deseados</option>
-          <option value="ahorrando">Solo ahorrando</option>
-          <option value="comprado">Solo comprados</option>
+        <select className="input" value={status} onChange={(e) => setStatus(e.target.value as typeof status)} aria-label={t('wishes.filterStatus')}>
+          <option value="activos">{t('wishes.statusActive')}</option>
+          <option value="all">{t('wishes.statusAll')}</option>
+          <option value="deseado">{t('wishes.statusOnly.deseado')}</option>
+          <option value="ahorrando">{t('wishes.statusOnly.ahorrando')}</option>
+          <option value="comprado">{t('wishes.statusOnly.comprado')}</option>
         </select>
-        <select className="input" value={priority} onChange={(e) => setPriority(e.target.value as typeof priority)} aria-label="Filtrar por prioridad">
-          <option value="all">Todas las prioridades</option>
-          <option value="alta">Prioridad alta</option>
-          <option value="media">Prioridad media</option>
-          <option value="baja">Prioridad baja</option>
+        <select className="input" value={priority} onChange={(e) => setPriority(e.target.value as typeof priority)} aria-label={t('wishes.filterPriority')}>
+          <option value="all">{t('wishes.priorityAll')}</option>
+          <option value="alta">{t('priorityBadge.alta')}</option>
+          <option value="media">{t('priorityBadge.media')}</option>
+          <option value="baja">{t('priorityBadge.baja')}</option>
         </select>
-        <select className="input" value={sort} onChange={(e) => setSort(e.target.value as SortKey)} aria-label="Ordenar">
-          <option value="prioridad">Ordenar por prioridad</option>
-          <option value="progreso">Más cerca de lograrlo</option>
-          <option value="precio_asc">Precio: menor a mayor</option>
-          <option value="precio_desc">Precio: mayor a menor</option>
-          <option value="reciente">Más recientes</option>
+        <select className="input" value={sort} onChange={(e) => setSort(e.target.value as SortKey)} aria-label={t('wishes.sort')}>
+          {(['prioridad', 'progreso', 'precio_asc', 'precio_desc', 'reciente'] as SortKey[]).map((k) => (
+            <option key={k} value={k}>{t(`wishes.sortBy.${k}`)}</option>
+          ))}
         </select>
       </div>
 
       {visible.length === 0 ? (
         <EmptyState
           icon={Star}
-          title="No hay deseos con estos filtros"
-          text="Agrega algo que quieras conseguir o cambia los filtros."
-          action={<button className="btn-primary" onClick={() => setEditing('new')}><Plus size={16} /> Nuevo deseo</button>}
+          title={t('wishes.emptyTitle')}
+          text={t('wishes.emptyText')}
+          action={<button className="btn-primary" onClick={() => setEditing('new')}><Plus size={16} /> {t('wishes.new')}</button>}
         />
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -130,7 +130,7 @@ export function WishesPage() {
         </div>
       )}
 
-      <Modal open={editing !== null} title={editing === 'new' ? 'Nuevo deseo' : 'Editar deseo'} onClose={() => setEditing(null)}>
+      <Modal open={editing !== null} title={editing === 'new' ? t('wishes.new') : t('wishes.edit')} onClose={() => setEditing(null)}>
         {editing !== null && (
           <WishForm
             wish={editing === 'new' ? undefined : editing}
@@ -141,7 +141,7 @@ export function WishesPage() {
         )}
       </Modal>
 
-      <Modal open={saving !== null} title={saving ? `Ahorro: ${saving.name}` : ''} onClose={() => setSaving(null)} size="sm">
+      <Modal open={saving !== null} title={saving ? t('wishes.savingsTitle', { name: saving.name }) : ''} onClose={() => setSaving(null)} size="sm">
         {saving && <SavingsForm wish={saving} onDone={() => setSaving(null)} />}
       </Modal>
     </>

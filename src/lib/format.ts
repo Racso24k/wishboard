@@ -8,10 +8,10 @@ export function formatPEN(value: number): string {
   return `S/ ${pen.format(Number.isFinite(value) ? value : 0)}`
 }
 
-export function formatDate(iso?: string): string {
+export function formatDate(iso?: string, locale = 'es-PE'): string {
   if (!iso) return ''
   const date = new Date(iso.length === 10 ? `${iso}T00:00:00` : iso)
-  return date.toLocaleDateString('es-PE', { day: '2-digit', month: 'short', year: 'numeric' })
+  return date.toLocaleDateString(locale, { day: '2-digit', month: 'short', year: 'numeric' })
 }
 
 export function clampPercent(value: number): number {

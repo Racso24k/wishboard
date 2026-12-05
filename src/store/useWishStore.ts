@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import { createJSONStorage, persist } from 'zustand/middleware'
 import { createSeedData, DEFAULT_CATEGORIES, FALLBACK_CATEGORY_ID } from '../data/seed'
 import { newId } from '../lib/format'
+import type { Language } from '../i18n'
 import type { AppData, Category, Goal, Milestone, Theme, Wish } from '../types'
 
 export type WishInput = Omit<Wish, 'id' | 'createdAt' | 'purchasedAt'>
@@ -9,6 +10,7 @@ export type GoalInput = Omit<Goal, 'id' | 'createdAt' | 'achievedAt'>
 
 interface State extends AppData {
   theme: Theme
+  language: Language
   /** true mientras se vean los datos de ejemplo */
   isSample: boolean
 
@@ -29,6 +31,7 @@ interface State extends AppData {
   assignSlot: (slotKey: string, wishId?: string) => void
 
   setTheme: (theme: Theme) => void
+  setLanguage: (language: Language) => void
   importData: (data: AppData) => void
   startEmpty: () => void
   loadSample: () => void
@@ -66,6 +69,7 @@ export const useWishStore = create<State>()(
     (set) => ({
       ...createSeedData(),
       theme: 'dark',
+      language: 'es',
       isSample: true,
 
       addWish: (input) => {
@@ -146,6 +150,7 @@ export const useWishStore = create<State>()(
       assignSlot: (slotKey, wishId) => set((s) => ({ setup: { ...s.setup, [slotKey]: wishId } })),
 
       setTheme: (theme) => set({ theme }),
+      setLanguage: (language) => set({ language }),
 
       importData: (data) => set({ ...data, isSample: false }),
 
@@ -170,6 +175,7 @@ export const useWishStore = create<State>()(
         goals: s.goals,
         setup: s.setup,
         theme: s.theme,
+        language: s.language,
         isSample: s.isSample,
       }),
     },

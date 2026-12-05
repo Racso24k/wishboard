@@ -1,5 +1,6 @@
 import { X } from 'lucide-react'
 import { type ReactNode, useEffect } from 'react'
+import { useT } from '../i18n'
 
 interface Props {
   open: boolean
@@ -12,6 +13,7 @@ interface Props {
 const SIZES = { sm: 'max-w-sm', md: 'max-w-lg', lg: 'max-w-2xl' }
 
 export function Modal({ open, title, onClose, children, size = 'md' }: Props) {
+  const { t } = useT()
   useEffect(() => {
     if (!open) return
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
@@ -36,7 +38,7 @@ export function Modal({ open, title, onClose, children, size = 'md' }: Props) {
       >
         <div className="mb-4 flex items-center justify-between">
           <h2 className="text-lg font-semibold">{title}</h2>
-          <button className="btn-ghost p-1.5" onClick={onClose} aria-label="Cerrar">
+          <button className="btn-ghost p-1.5" onClick={onClose} aria-label={t('common.close')}>
             <X size={18} />
           </button>
         </div>

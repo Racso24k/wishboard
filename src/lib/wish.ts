@@ -24,23 +24,3 @@ export function goalProgress(goal: Goal): number {
   const done = goal.milestones.filter((m) => m.done).length
   return clampPercent((done / goal.milestones.length) * 100)
 }
-
-export const STATUS_LABEL = {
-  deseado: 'Deseado',
-  ahorrando: 'Ahorrando',
-  comprado: 'Comprado',
-} as const
-
-export const PRIORITY_LABEL = { alta: 'Alta', media: 'Media', baja: 'Baja' } as const
-
-export const GOAL_STATUS_LABEL = {
-  pendiente: 'Pendiente',
-  en_progreso: 'En progreso',
-  logrado: 'Logrado',
-} as const
-
-export const GOAL_TYPE_LABEL = {
-  estudio: 'Estudio',
-  personal: 'Personal',
-  laboral: 'Laboral',
-} as const

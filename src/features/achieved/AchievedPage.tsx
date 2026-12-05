@@ -1,5 +1,6 @@
 import { RotateCcw, Target, Trophy } from 'lucide-react'
 import { CategoryIcon, EmptyState, PageHeader, StatCard } from '../../components/ui'
+import { useT } from '../../i18n'
 import { formatDate, formatPEN } from '../../lib/format'
 import { useWishStore } from '../../store/useWishStore'
 
@@ -8,6 +9,7 @@ type Item =
   | { kind: 'goal'; id: string; title: string; date?: string }
 
 export function AchievedPage() {
+  const { t, locale } = useT()
   const wishes = useWishStore((s) => s.wishes)
   const goals = useWishStore((s) => s.goals)
   const categories = useWishStore((s) => s.categories)
@@ -29,16 +31,16 @@ export function AchievedPage() {
 
   return (
     <>
-      <PageHeader title="Logrados" subtitle="Lo que ya compraste y las metas que cumpliste." />
+      <PageHeader title={t('achieved.title')} subtitle={t('achieved.subtitle')} />
 
       <div className="mb-6 grid gap-4 sm:grid-cols-3">
-        <StatCard label="Cosas compradas" value={String(items.filter((i) => i.kind === 'wish').length)} icon={Trophy} />
-        <StatCard label="Invertido en ellas" value={formatPEN(spent)} icon={Trophy} accent="text-amber-500" />
-        <StatCard label="Metas cumplidas" value={String(items.filter((i) => i.kind === 'goal').length)} icon={Target} accent="text-sky-500" />
+        <StatCard label={t('achieved.boughtCount')} value={String(items.filter((i) => i.kind === 'wish').length)} icon={Trophy} />
+        <StatCard label={t('achieved.invested')} value={formatPEN(spent)} icon={Trophy} accent="text-amber-500" />
+        <StatCard label={t('achieved.goalsDone')} value={String(items.filter((i) => i.kind === 'goal').length)} icon={Target} accent="text-sky-500" />
       </div>
 
       {items.length === 0 ? (
-        <EmptyState icon={Trophy} title="Todavía no hay logros" text="Cuando marques un deseo como comprado o una meta como lograda aparecerá aquí." />
+        <EmptyState icon={Trophy} title={t('achieved.emptyTitle')} text={t('achieved.emptyText')} />
       ) : (
         <ol className="relative grid gap-3 border-l border-zinc-200 pl-6 dark:border-zinc-800">
           {items.map((item) => (
@@ -50,13 +52,13 @@ export function AchievedPage() {
               <div className="min-w-0 flex-1">
                 <p className="truncate font-medium">{item.title}</p>
                 <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                  {item.kind === 'wish' ? `Comprado · ${formatPEN(item.amount)}` : 'Meta lograda'}
-                  {item.date && ` · ${formatDate(item.date)}`}
+                  {item.kind === 'wish' ? t('achieved.boughtItem', { amount: formatPEN(item.amount) }) : t('achieved.goalItem')}
+                  {item.date && ` · ${formatDate(item.date, locale)}`}
                 </p>
               </div>
               <button
                 className="btn-ghost p-1.5"
-                title="Deshacer"
+                title={t('common.undo')}
                 onClick={() =>
                   item.kind === 'wish' ? updateWish(item.id, { status: 'ahorrando' }) : updateGoal(item.id, { status: 'en_progreso' })
                 }

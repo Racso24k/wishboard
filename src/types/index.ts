@@ -2,7 +2,7 @@ export type Priority = 'alta' | 'media' | 'baja'
 export type WishStatus = 'deseado' | 'ahorrando' | 'comprado'
 export type GoalType = 'estudio' | 'personal' | 'laboral'
 export type GoalStatus = 'pendiente' | 'en_progreso' | 'logrado'
-export type Theme = 'dark' | 'light'
+export type Theme = 'dark' | 'light' | 'system'
 
 export interface Category {
   id: string

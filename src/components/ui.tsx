@@ -1,7 +1,7 @@
 import type { LucideIcon } from 'lucide-react'
 import { createElement, type ReactNode } from 'react'
 import { getCategoryIcon } from '../lib/icons'
-import { GOAL_STATUS_LABEL, PRIORITY_LABEL, STATUS_LABEL } from '../lib/wish'
+import { useT } from '../i18n'
 import type { GoalStatus, Priority, WishStatus } from '../types'
 
 export function ProgressBar({ value, tone = 'emerald' }: { value: number; tone?: 'emerald' | 'sky' }) {
@@ -35,17 +35,20 @@ function Pill({ className, children }: { className: string; children: ReactNode 
   return <span className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${className}`}>{children}</span>
 }
 
-export const StatusBadge = ({ status }: { status: WishStatus }) => (
-  <Pill className={STATUS_STYLE[status]}>{STATUS_LABEL[status]}</Pill>
-)
+export function StatusBadge({ status }: { status: WishStatus }) {
+  const { t } = useT()
+  return <Pill className={STATUS_STYLE[status]}>{t(`status.${status}`)}</Pill>
+}
 
-export const PriorityBadge = ({ priority }: { priority: Priority }) => (
-  <Pill className={PRIORITY_STYLE[priority]}>Prioridad {PRIORITY_LABEL[priority].toLowerCase()}</Pill>
-)
+export function PriorityBadge({ priority }: { priority: Priority }) {
+  const { t } = useT()
+  return <Pill className={PRIORITY_STYLE[priority]}>{t(`priorityBadge.${priority}`)}</Pill>
+}
 
-export const GoalStatusBadge = ({ status }: { status: GoalStatus }) => (
-  <Pill className={GOAL_STATUS_STYLE[status]}>{GOAL_STATUS_LABEL[status]}</Pill>
-)
+export function GoalStatusBadge({ status }: { status: GoalStatus }) {
+  const { t } = useT()
+  return <Pill className={GOAL_STATUS_STYLE[status]}>{t(`goalStatus.${status}`)}</Pill>
+}
 
 export function CategoryIcon({ icon, size = 18, className = '' }: { icon: string; size?: number; className?: string }) {
   return createElement(getCategoryIcon(icon), { size, className })

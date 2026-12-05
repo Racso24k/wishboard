@@ -14,21 +14,21 @@ import {
   Watch,
 } from 'lucide-react'
 
-export const CATEGORY_ICONS: Record<string, { icon: LucideIcon; label: string }> = {
-  monitor: { icon: Monitor, label: 'Monitor' },
-  cpu: { icon: Cpu, label: 'Hardware' },
-  smartphone: { icon: Smartphone, label: 'Celular' },
-  headphones: { icon: Headphones, label: 'Audio' },
-  gamepad: { icon: Gamepad2, label: 'Gaming' },
-  watch: { icon: Watch, label: 'Reloj' },
-  car: { icon: Car, label: 'Vehículo' },
-  shirt: { icon: Shirt, label: 'Ropa' },
-  home: { icon: Home, label: 'Casa' },
-  book: { icon: BookOpen, label: 'Libros' },
-  dumbbell: { icon: Dumbbell, label: 'Deporte' },
-  package: { icon: Package, label: 'Otros' },
+export const CATEGORY_ICONS: Record<string, LucideIcon> = {
+  monitor: Monitor,
+  cpu: Cpu,
+  smartphone: Smartphone,
+  headphones: Headphones,
+  gamepad: Gamepad2,
+  watch: Watch,
+  car: Car,
+  shirt: Shirt,
+  home: Home,
+  book: BookOpen,
+  dumbbell: Dumbbell,
+  package: Package,
 }
 
 export function getCategoryIcon(key: string): LucideIcon {
-  return CATEGORY_ICONS[key]?.icon ?? Package
+  return CATEGORY_ICONS[key] ?? Package
 }

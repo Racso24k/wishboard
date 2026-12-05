@@ -10,7 +10,9 @@
       // aplica el tema guardado antes de pintar, para evitar un parpadeo
       try {
         var saved = JSON.parse(localStorage.getItem('wishboard-v1') || '{}')
-        if (saved.state && saved.state.theme === 'light') document.documentElement.classList.remove('dark')
+        var theme = saved.state && saved.state.theme
+        var dark = theme === 'light' ? false : theme === 'system' ? matchMedia('(prefers-color-scheme: dark)').matches : true
+        if (!dark) document.documentElement.classList.remove('dark')
       } catch (e) {}
     </script>
   </head>
