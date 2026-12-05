@@ -45,3 +45,126 @@ body {
 @utility btn-danger {
   @apply btn text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/40;
 }
+
+/* ---------- Mascota ---------- */
+.mascot * {
+  transform-box: fill-box;
+}
+
+.mascot-body {
+  transform-origin: center bottom;
+  animation: mascot-float 3.2s ease-in-out infinite;
+}
+
+.mascot-eye {
+  transform-origin: center;
+  animation: mascot-blink 4.5s infinite;
+}
+
+.mascot-ear-l {
+  transform-origin: bottom right;
+  animation: mascot-ear 6s ease-in-out infinite;
+}
+
+.mascot-ear-r {
+  transform-origin: bottom left;
+  animation: mascot-ear 6s ease-in-out 3s infinite;
+}
+
+.mascot-ring,
+.mascot-dots,
+.mascot-sparkles {
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+/* escuchando: orejas arriba y anillo que late */
+.mascot-listening .mascot-ring {
+  opacity: 1;
+  transform-origin: center;
+  animation: mascot-pulse 1.2s ease-out infinite;
+}
+.mascot-listening .mascot-ear-l,
+.mascot-listening .mascot-ear-r {
+  animation: none;
+  transform: scale(1.12) translateY(-2px);
+}
+
+/* pensando: mira hacia arriba y aparecen puntos */
+.mascot-thinking .mascot-dots {
+  opacity: 1;
+}
+.mascot-thinking .mascot-dots circle {
+  animation: mascot-dot 1.2s ease-in-out infinite;
+}
+.mascot-thinking .mascot-dots circle:nth-child(2) {
+  animation-delay: 0.2s;
+}
+.mascot-thinking .mascot-dots circle:nth-child(3) {
+  animation-delay: 0.4s;
+}
+.mascot-thinking .mascot-eyes {
+  transform: translate(3px, -3px);
+  transition: transform 0.3s;
+}
+
+/* hablando: boca que se abre y cierra */
+.mascot-mouth-talk {
+  transform-origin: center;
+  animation: mascot-talk 0.28s ease-in-out infinite alternate;
+}
+
+/* feliz: salto y brillos */
+.mascot-happy .mascot-body {
+  animation: mascot-hop 0.6s ease-in-out 2;
+}
+.mascot-happy .mascot-sparkles {
+  opacity: 1;
+  animation: mascot-twinkle 0.8s ease-in-out infinite alternate;
+}
+
+@keyframes mascot-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-3px); }
+}
+@keyframes mascot-blink {
+  0%, 92%, 100% { transform: scaleY(1); }
+  95% { transform: scaleY(0.1); }
+}
+@keyframes mascot-ear {
+  0%, 90%, 100% { transform: rotate(0); }
+  94% { transform: rotate(-8deg); }
+  97% { transform: rotate(4deg); }
+}
+@keyframes mascot-pulse {
+  0% { transform: scale(0.92); opacity: 0.9; }
+  100% { transform: scale(1.12); opacity: 0; }
+}
+@keyframes mascot-dot {
+  0%, 100% { transform: translateY(0); opacity: 0.4; }
+  50% { transform: translateY(-4px); opacity: 1; }
+}
+@keyframes mascot-talk {
+  from { transform: scaleY(0.35); }
+  to { transform: scaleY(1.15); }
+}
+@keyframes mascot-hop {
+  0%, 100% { transform: translateY(0); }
+  40% { transform: translateY(-10px); }
+}
+@keyframes mascot-twinkle {
+  from { transform: scale(0.7); }
+  to { transform: scale(1.15); }
+}
+
+@keyframes chat-in {
+  from { opacity: 0; transform: translateY(12px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+.chat-in {
+  animation: chat-in 0.18s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mascot *, .chat-in { animation: none !important; }
+}
