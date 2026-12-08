@@ -74,6 +74,30 @@ export function createSeedData(): AppData {
         createdAt: now,
       },
     ],
+    owned: [
+      {
+        id: 'seed-owned-phone',
+        name: 'Celular (ejemplo)',
+        categoryId: 'celular',
+        price: 1800,
+        currentValue: 900,
+        purchaseYear: 2024,
+        purchaseMonth: 3,
+        acquisition: 'propio',
+        notes: 'Ejemplo: cámbialo por algo que ya tengas.',
+        createdAt: now,
+      },
+      {
+        id: 'seed-owned-headphones',
+        name: 'Audífonos (ejemplo)',
+        categoryId: 'accesorios',
+        price: 250,
+        purchaseYear: 2025,
+        purchaseMonth: 8,
+        acquisition: 'propio',
+        createdAt: now,
+      },
+    ],
     goals: [
       {
         id: 'seed-goal-software',

@@ -48,12 +48,35 @@ export interface Goal {
   achievedAt?: string
 }
 
+export type Acquisition = 'propio' | 'regalo' | 'compartido'
+
+/** Algo que el usuario ya tiene. */
+export interface OwnedItem {
+  id: string
+  name: string
+  categoryId: string
+  imageUrl?: string
+  /** lo que pagó, en soles */
+  price: number
+  /** valor actual estimado, opcional */
+  currentValue?: number
+  purchaseYear: number
+  /** 1 a 12 */
+  purchaseMonth: number
+  acquisition: Acquisition
+  notes?: string
+  /** si vino de un deseo marcado como comprado */
+  fromWishId?: string
+  createdAt: string
+}
+
 /** slotKey -> wishId asignado */
 export type SetupMap = Record<string, string | undefined>
 
 export interface AppData {
   categories: Category[]
   wishes: Wish[]
+  owned: OwnedItem[]
   goals: Goal[]
   setup: SetupMap
 }

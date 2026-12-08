@@ -1,8 +1,9 @@
-import { ArrowRight, Banknote, Flag, Info, PiggyBank, ShoppingBag, Target, Wallet } from 'lucide-react'
+import { ArrowRight, Banknote, Flag, Info, Package, PiggyBank, ShoppingBag, Target, Wallet } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { CategoryIcon, PriorityBadge, ProgressBar, StatCard } from '../../components/ui'
 import { SETUP_SLOTS } from '../../data/setupSlots'
 import { clampPercent, formatPEN } from '../../lib/format'
+import { ownedTotals } from '../../lib/owned'
 import { useT } from '../../i18n'
 import { canAfford, coveredAmount, goalProgress, PRIORITY_WEIGHT, wishProgress } from '../../lib/wish'
 import { useWishStore } from '../../store/useWishStore'
@@ -12,6 +13,7 @@ export function DashboardPage() {
   const { t } = useT()
   const wishes = useWishStore((s) => s.wishes)
   const goals = useWishStore((s) => s.goals)
+  const owned = useWishStore((s) => s.owned)
   const categories = useWishStore((s) => s.categories)
   const setup = useWishStore((s) => s.setup)
   const isSample = useWishStore((s) => s.isSample)
@@ -112,6 +114,15 @@ export function DashboardPage() {
         </section>
 
         <div className="grid gap-6">
+          <section className="card p-5">
+            <div className="mb-3 flex items-center justify-between">
+              <h2 className="flex items-center gap-2 font-semibold"><Package size={16} className="text-violet-500" /> {t('dashboard.ownedCard')}</h2>
+              <Link to="/cosas" className="text-sm text-emerald-600 hover:underline dark:text-emerald-400"><ArrowRight size={14} /></Link>
+            </div>
+            <p className="text-2xl font-semibold">{formatPEN(ownedTotals(owned).invested)}</p>
+            <p className="text-xs text-zinc-500 dark:text-zinc-400">{t('dashboard.ownedSummary', { n: owned.length, amount: formatPEN(ownedTotals(owned).invested) })}</p>
+          </section>
+
           <section className="card p-5">
             <div className="mb-3 flex items-center justify-between">
               <h2 className="font-semibold">{t('nav.setup')}</h2>

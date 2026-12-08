@@ -42,6 +42,7 @@ export async function readBackup(file: File): Promise<AppData> {
   return {
     categories: data.categories,
     wishes: data.wishes,
+    owned: Array.isArray(data.owned) ? data.owned : [],
     goals: data.goals.map((g) => ({ ...g, milestones: g.milestones ?? [], progress: g.progress ?? 0 })),
     setup: data.setup ?? {},
   }
