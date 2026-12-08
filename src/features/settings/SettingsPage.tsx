@@ -7,7 +7,7 @@ import { exportBackup, readBackup } from '../../lib/backup'
 import { formatDate } from '../../lib/format'
 import { CATEGORY_ICONS } from '../../lib/icons'
 import { DEFAULT_MODEL, useAssistantStore } from '../../store/useAssistantStore'
-import { useWishStore } from '../../store/useWishStore'
+import { selectAppData, useWishStore } from '../../store/useWishStore'
 import type { Theme } from '../../types'
 import { GeminiError, listModels } from '../assistant/gemini'
 import { Mascot } from '../assistant/Mascot'
@@ -279,7 +279,7 @@ export function SettingsPage() {
 
       <Section title={t('settings.backup')} hint={t('settings.backupHint')}>
         <div className="flex flex-wrap gap-2">
-          <button className="btn-primary" onClick={() => exportBackup({ categories: store.categories, wishes: store.wishes, goals: store.goals, setup: store.setup })}>
+          <button className="btn-primary" onClick={() => exportBackup(selectAppData(store))}>
             <Download size={16} /> {t('settings.export')}
           </button>
           <button className="btn-ghost border border-zinc-300 dark:border-zinc-700" onClick={() => fileRef.current?.click()}>
