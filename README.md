@@ -2,7 +2,9 @@
 
 Tablero personal para registrar lo que quiero conseguir: principalmente cosas materiales (componentes del setup, el próximo celular, accesorios, vehículo) y, en segundo lugar, metas de vida y estudio (terminar Ingeniería de Software, estudiar Ingeniería Civil).
 
-Para cada deseo guardo cuánto cuesta, cuánto llevo ahorrado y si ya lo compré. Para cada meta, sus hitos y el avance.
+Para cada deseo guardo cuánto cuesta, cuánto llevo ahorrado y si ya lo compré. Para cada meta, sus hitos y el avance. En **Mis cosas** registro lo que ya tengo, cuándo lo compré y cuánto pagué, para ver todo lo que ya logré.
+
+Con una cuenta (Google, GitHub o correo) los datos se guardan en la nube y se puede conectar con amigos: ver lo que quieren y tienen (según lo que cada uno decida compartir) y publicar cosas como "quiero viajar a Cusco" con foto.
 
 Incluye a **Michi**, una mascota animada con IA: le escribo o le hablo ("agrega un monitor de 1200 soles al setup", "abona 200 a la gráfica", "¿cuánto me falta para el vehículo?") y ella hace los cambios, responde con mis datos y recuerda lo que le pido.
 
@@ -17,6 +19,8 @@ npm run dev
 
 Abrir http://localhost:5173
 
+Para usar cuentas y comunidad en local, crea `.env.local` a partir de `.env.example` con la URL y la clave pública (publishable) del proyecto de Supabase. Sin ese archivo la app funciona igual, en modo solo local.
+
 Otros comandos:
 
 | Comando | Qué hace |
@@ -28,6 +32,9 @@ Otros comandos:
 ## Funcionalidades
 
 - **Inicio:** total de lo que deseo, lo ahorrado, lo que falta y lo ya comprado; las 3 prioridades más altas; avance del setup y de las metas; aviso cuando el ahorro de un deseo ya está completo.
+- **Mis cosas:** lo que ya tienes con precio pagado, mes y año de compra, cómo lo conseguiste (con tu dinero, regalo o compartido) y valor actual estimado opcional. Muestra total invertido, valor actual, lo comprado con tu propio dinero, cuánto tiempo lo tienes y agrupa por año. Al marcar un deseo como comprado pasa solo a Mis cosas.
+- **Cuenta:** login con Google, GitHub o correo; perfil con nombre (privado), apodo, foto y bio; qué secciones ven tus amigos; estado de sincronización.
+- **Comunidad:** publicaciones con foto, buscar personas por apodo, solicitudes de amistad, lista de amigos y perfil de cada amigo con lo que comparte.
 - **Deseos:** tarjetas con imagen, precio en soles, barra de ahorro y estado. Filtros por categoría, estado y prioridad. Orden por prioridad, avance, precio o fecha. Botón "Abonar" para registrar ahorro (o retirarlo) y botón "Comprado".
 - **Mi Setup:** 13 piezas (CPU, GPU, placa, RAM, almacenamiento, fuente, case, monitor, teclado, mouse, audífonos, silla, escritorio). Cada pieza se vincula a un deseo nuevo o existente y se calcula el costo total del setup y cuánto falta.
 - **Metas:** tipo (estudio, personal, laboral), fecha objetivo e hitos con checkbox. El progreso sale de los hitos; si la meta no tiene hitos se usa un progreso manual. Al completar todos los hitos la meta pasa a "Logrado".
@@ -51,6 +58,7 @@ Botón flotante con un gato animado (o `Ctrl + K` / `⌘ + K`). Tiene cinco esta
 | "¿Qué tengo con prioridad alta?" / "¿cuánto me falta en total?" | Responde con los datos reales del tablero |
 | "Crea la meta aprender inglés con hitos A2, B1 y B2" | Crea la meta con sus hitos |
 | "Marca como hecho el primer hito de Software" | Actualiza hitos y estado de la meta |
+| "Tengo un iPhone que compré en marzo de 2024 por 4500" | Lo registra en Mis cosas |
 | "Recuerda que mi presupuesto mensual es 500" | Lo guarda en su memoria y lo usa en conversaciones futuras |
 | "Olvida lo del presupuesto" | Borra ese recuerdo |
 
@@ -58,7 +66,7 @@ Cada cambio aparece como etiqueta bajo la respuesta y se puede revertir con **De
 
 **Voz:** el botón de micrófono usa el dictado del navegador (Web Speech API): funciona en Chrome, Edge y Safari, no en Firefox. Si le hablas, te responde en voz alta; también puedes activar que siempre lea sus respuestas.
 
-**Memoria:** guarda el historial del chat (últimos 120 mensajes, envía los 20 más recientes como contexto) y una lista de recuerdos que se ve y se borra en Ajustes > Asistente.
+**Memoria:** guarda el historial del chat (últimos 120 mensajes, envía los 20 más recientes como contexto) y una lista de recuerdos que se ve y se borra en Ajustes > Asistente. Con cuenta, los recuerdos se sincronizan con el tablero; el chat se queda en el dispositivo. Si tienes apodo, Michi te llama solo por él.
 
 **Configuración (una sola vez)**
 
@@ -68,6 +76,77 @@ Cada cambio aparece como etiqueta bajo la respuesta y se puede revertir con **De
 
 La key se guarda solo en el `localStorage` de tu navegador; nunca va al repositorio. En el plan gratuito Google puede usar lo que se envía para mejorar sus productos, así que no conviene pasarle datos sensibles.
 
+## Cuentas, nube y comunidad (Supabase)
+
+### Arquitectura
+
+```
+Navegador (React)                       Supabase (Postgres + Auth + Storage)
+┌──────────────────────────┐            ┌────────────────────────────────────┐
+│ useWishStore (localStorage)│──upsert──▶│ boards        1 documento JSON/usuario│
+│        ▲   cloudSync.ts    │◀─select───│ profiles      apodo, foto, bio,   │
+│ useAuthStore (sesión)      │           │               qué comparte         │
+│ community/api.ts           │──RLS─────▶│ profile_private nombre real       │
+│                            │           │ friendships   solicitudes/amigos   │
+│                            │──rpc─────▶│ get_friend_board() filtra secciones│
+│                            │──upload──▶│ storage/media fotos                │
+└──────────────────────────┘            └────────────────────────────────────┘
+```
+
+- **Local primero:** la app sigue funcionando sin cuenta. Al entrar, `cloudSync.ts` baja el tablero de la nube (o sube el local si la cuenta es nueva) y desde ahí cada cambio se sube con un debounce de 1.2 s. Al volver a la pestaña se baja lo más nuevo si otro dispositivo cambió algo. Estrategia "último en escribir gana".
+- **Si el dispositivo tenía datos propios y la cuenta también:** se pregunta cuáles conservar.
+- **Al cerrar sesión** se sube lo pendiente y se limpia el navegador (útil en equipos compartidos).
+
+### Seguridad y privacidad
+
+Toda la seguridad está en la base de datos con **Row Level Security**; la clave del frontend es pública y por sí sola no permite leer nada.
+
+| Tabla / función | Quién puede leer | Quién puede escribir |
+| --- | --- | --- |
+| `profiles` (apodo, foto, bio, qué comparte) | Usuarios con perfil completo (para buscar amigos) y el dueño | Solo el dueño |
+| `profile_private` (nombre real) | Solo el dueño | Solo el dueño |
+| `boards` (todo el tablero) | Solo el dueño | Solo el dueño |
+| `get_friend_board(id)` | Solo amigos aceptados | No escribe |
+| `friendships` | Los dos involucrados | Envía quien tiene perfil; acepta solo el destinatario; borra cualquiera |
+| `posts` | El autor y sus amigos | Solo el autor (con perfil completo) |
+| `storage/media` | Público por URL (nombres con uuid) | Cada usuario solo en su carpeta `uid/` |
+
+`get_friend_board` devuelve solo las secciones que el dueño activó en "Qué ven tus amigos". Nunca devuelve las notas y, si no comparte ahorros, quita el monto ahorrado de cada deseo. El nombre real nunca sale de `profile_private`; en la app y para Michi cada persona es solo su apodo.
+
+### Archivos clave
+
+```
+supabase/
+├── config.jsonc                     auth: URLs de redirección, proveedores Google/GitHub
+└── migrations/20261205090000_init.sql  tablas, RLS, funciones, trigger de registro, bucket
+src/lib/supabase.ts                  cliente (PKCE) y subida de imágenes redimensionadas
+src/lib/cloudSync.ts                 sincronización del tablero
+src/store/useAuthStore.ts            sesión, perfil, login y logout
+src/features/account/                login, perfil, privacidad
+src/features/community/              publicaciones, amigos, búsqueda, perfil de amigo
+```
+
+### Cómo se configuró (y cómo reproducirlo)
+
+Todo el esquema y la configuración de auth están versionados; el proyecto se maneja con la CLI de Supabase (`npx supabase`, ya incluida como dependencia de desarrollo).
+
+1. **Secretos locales:** copia `supabase/.secrets.env.example` a `supabase/.secrets.env` (ignorado por git) y complétalo. Cárgalo con `set -a; . supabase/.secrets.env; set +a`.
+2. **Proyecto:** `npx supabase projects create wishboard --org-id <org> --region sa-east-1 --db-password "$SUPABASE_DB_PASSWORD"` y luego `npx supabase link --project-ref <ref>`.
+3. **Base de datos:** `npx supabase db push --remote --password "$SUPABASE_DB_PASSWORD"` aplica las migraciones de `supabase/migrations`.
+4. **Auth:** `npx supabase config push --project-ref <ref>` sube URLs de redirección y proveedores (los client id y secret se leen de las variables `SUPABASE_AUTH_EXTERNAL_*`).
+5. **GitHub OAuth App** (github.com > Settings > Developer settings > OAuth Apps): callback `https://<ref>.supabase.co/auth/v1/callback`.
+6. **Google OAuth** (Google Cloud > Google Auth Platform): app externa, cliente "Aplicación web" con el mismo callback como URI de redirección.
+7. **Frontend:** `.env.local` en local; en GitHub Actions, variables de repositorio `VITE_SUPABASE_URL` y `VITE_SUPABASE_PUBLISHABLE_KEY` (Settings > Secrets and variables > Actions > Variables). Son valores públicos.
+
+Para cambiar el esquema: crea una nueva migración con `npx supabase migration new <nombre>`, escribe el SQL y vuelve a hacer `db push`. No edites migraciones ya aplicadas.
+
+### Límites conocidos del plan gratuito
+
+- **Google en modo prueba:** solo entran los correos agregados como "usuarios de prueba" en Google Cloud (hasta 100). Para abrirlo a todos hay que publicar la app, lo que exige un dominio propio verificado y una política de privacidad. Mientras tanto, los amigos pueden entrar con GitHub o con correo.
+- **Correo:** la confirmación de correo está desactivada porque el servidor de correo incluido en Supabase solo envía a miembros del equipo. Para recuperar contraseñas o confirmar correos hace falta configurar un SMTP propio (por ejemplo Resend, que tiene plan gratis) en `auth.email.smtp`.
+- **Pausa por inactividad:** un proyecto gratis de Supabase se pausa tras una semana sin uso; se reactiva desde el dashboard.
+- **Sincronización:** último en escribir gana; si editas en dos dispositivos a la vez, se conserva el último cambio.
+
 ## Decisiones de diseño
 
 | Decisión | Por qué |
@@ -75,7 +154,11 @@ La key se guarda solo en el `localStorage` de tu navegador; nunca va al reposito
 | **React 19 + Vite + TypeScript** | Arranque rápido, tipado del modelo de datos y build estático listo para GitHub Pages. |
 | **Tailwind CSS v4** | Estilos directamente en los componentes, tema oscuro con la variante `dark:` y clases propias (`card`, `btn-primary`, `input`) definidas con `@utility` en `src/index.css`. |
 | **Zustand con `persist`** | Un solo store pequeño con todas las acciones, guardado automático en `localStorage` (clave `wishboard-v1`, versionada para migraciones futuras). |
-| **Sin backend** | Cero costo y cero configuración. El límite es que los datos viven en un solo navegador; por eso existe el respaldo JSON. |
+| **Local primero + Supabase opcional** | La app funciona sin cuenta (localStorage). Con cuenta, Supabase da login, Postgres con RLS y almacenamiento de fotos gratis, sin escribir un backend propio. |
+| **Tablero como un documento JSON** | El store del frontend ya tiene la forma del tablero; guardarlo entero en `boards.data` evita duplicar el modelo en tablas y mantiene la sincronización simple. Lo que necesita consultas entre usuarios (perfiles, amistades, publicaciones) sí está normalizado. |
+| **Filtrado en la base, no en el cliente** | `get_friend_board` es `security definer` y decide qué secciones devolver; el navegador de un amigo nunca recibe lo que no se comparte. |
+| **PKCE** | El login con Google/GitHub vuelve con `?code=` en la query, compatible con el `#/ruta` del HashRouter. |
+| **Fotos redimensionadas en el navegador** | Avatares a 512 px y publicaciones a 1280 px en WebP antes de subir: ahorra espacio del plan gratuito y datos móviles. |
 | **Gemini llamado desde el navegador** | Tiene plan gratuito y permite function calling por REST sin backend. Cada usuario usa su propia key. |
 | **Function calling** | El modelo no edita datos directamente: pide ejecutar herramientas (`add_wish`, `add_savings`, `save_memory`...) que validan los argumentos y usan las mismas acciones del store que la interfaz. |
 | **Contexto en cada turno** | Se envía una foto compacta de los datos (con ids) y los recuerdos en el system prompt; así responde con información real y puede referirse a cada elemento. |
@@ -98,8 +181,9 @@ src/
 ├── index.css               Tailwind + utilidades propias
 ├── types/                  modelo de datos (Wish, Goal, Category...)
 ├── store/
-│   ├── useWishStore.ts     deseos, metas, setup, tema e idioma
-│   └── useAssistantStore.ts config del asistente, chat y memorias
+│   ├── useWishStore.ts     deseos, cosas, metas, setup, tema e idioma
+│   ├── useAssistantStore.ts config del asistente, chat y memorias
+│   └── useAuthStore.ts     sesión y perfil
 ├── data/
 │   ├── seed.ts             categorías por defecto y datos de ejemplo
 │   └── setupSlots.ts       piezas del setup
@@ -107,15 +191,21 @@ src/
 │   ├── format.ts           moneda S/, fechas, ids
 │   ├── wish.ts             cálculos de progreso y etiquetas
 │   ├── icons.ts            iconos disponibles para categorías
+│   ├── owned.ts            totales y "lo tienes hace..." de Mis cosas
+│   ├── supabase.ts         cliente y subida de imágenes
+│   ├── cloudSync.ts        sincronización con la nube
 │   └── backup.ts           exportar e importar JSON
 ├── components/             Layout, Modal y componentes de UI
 └── features/
     ├── dashboard/
     ├── wishes/
+    ├── owned/              Mis cosas
     ├── setup/
     ├── goals/
     ├── achieved/
     ├── settings/
+    ├── account/            login, perfil, privacidad
+    ├── community/          publicaciones, amigos, perfil de amigo
     └── assistant/
         ├── AssistantWidget.tsx  botón flotante y atajo de teclado
         ├── ChatPanel.tsx        chat, voz, deshacer
@@ -142,6 +232,12 @@ Goal {
   progress, milestones: { id, title, done }[], createdAt, achievedAt?
 }
 
+OwnedItem {
+  id, name, categoryId, imageUrl?, price, currentValue?,
+  purchaseYear, purchaseMonth, acquisition: 'propio' | 'regalo' | 'compartido',
+  notes?, fromWishId?, createdAt
+}
+
 Category { id, name, icon }
 SetupMap  { [slotKey]: wishId }
 ```
@@ -164,7 +260,9 @@ https://racso24k.github.io/wishboard/
 
 ## Ideas para siguientes versiones
 
-- Sincronización entre dispositivos con Supabase (plan gratuito) y login (también resolvería guardar la API key fuera del navegador).
+- Notificaciones de solicitudes de amistad en tiempo real (Supabase Realtime).
+- Reacciones y comentarios en publicaciones.
+- Dominio propio para publicar el login de Google a cualquier usuario.
 - Que Michi busque precios reales en tiendas peruanas.
 - Historial de abonos por deseo y gráfico de ahorro por mes.
 - Meta de ahorro mensual y estimación de en cuánto tiempo se alcanza cada deseo.
