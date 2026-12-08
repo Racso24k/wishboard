@@ -5,7 +5,7 @@ import { formatPEN, newId } from '../../lib/format'
 import { CATEGORY_ICONS } from '../../lib/icons'
 import { useAssistantStore } from '../../store/useAssistantStore'
 import { useWishStore } from '../../store/useWishStore'
-import type { Goal, GoalStatus, GoalType, Priority, Wish, WishStatus } from '../../types'
+import type { Acquisition, Goal, GoalStatus, GoalType, OwnedItem, Priority, Wish, WishStatus } from '../../types'
 import type { FunctionDeclaration } from './gemini'
 
 const PRIORITIES = ['alta', 'media', 'baja']
@@ -13,6 +13,7 @@ const WISH_STATUSES = ['deseado', 'ahorrando', 'comprado']
 const GOAL_TYPES = ['estudio', 'personal', 'laboral']
 const GOAL_STATUSES = ['pendiente', 'en_progreso', 'logrado']
 const SLOT_KEYS = SETUP_SLOTS.map((s) => s.key)
+const ACQUISITIONS = ['propio', 'regalo', 'compartido']
 
 const str = (description: string, extra: Record<string, unknown> = {}) => ({ type: 'STRING', description, ...extra })
 const num = (description: string) => ({ type: 'NUMBER', description })
@@ -53,6 +54,47 @@ export const FUNCTION_DECLARATIONS: FunctionDeclaration[] = [
     name: 'add_savings',
     description: 'Suma (o resta con un monto negativo) dinero ahorrado a un deseo.',
     parameters: obj({ wish_id: str('Id del deseo'), amount: num('Monto en soles; negativo para retirar') }, ['wish_id', 'amount']),
+  },
+  {
+    name: 'add_owned_item',
+    description: 'Registra algo que el usuario YA TIENE (ya lo compró o se lo regalaron), en la sección Mis cosas.',
+    parameters: obj(
+      {
+        name: str('Qué es'),
+        price: num('Cuánto pagó en soles (0 si fue regalo y no sabe)'),
+        category: str('Id o nombre de la categoría'),
+        purchase_year: num('Año de compra, ej. 2024'),
+        purchase_month: num('Mes de compra 1-12'),
+        acquisition: str('Cómo lo consiguió', { enum: ACQUISITIONS }),
+        current_value: num('Valor actual estimado en soles, si el usuario lo dice'),
+        image_url: str('URL de una imagen'),
+        notes: str('Notas'),
+      },
+      ['name', 'price', 'purchase_year', 'purchase_month'],
+    ),
+  },
+  {
+    name: 'update_owned_item',
+    description: 'Modifica algo de Mis cosas. Solo envía los campos que cambian.',
+    parameters: obj(
+      {
+        owned_id: str('Id de la cosa'),
+        name: str('Qué es'),
+        price: num('Precio pagado'),
+        category: str('Id o nombre de la categoría'),
+        purchase_year: num('Año de compra'),
+        purchase_month: num('Mes de compra 1-12'),
+        acquisition: str('Cómo lo consiguió', { enum: ACQUISITIONS }),
+        current_value: num('Valor actual estimado'),
+        notes: str('Notas'),
+      },
+      ['owned_id'],
+    ),
+  },
+  {
+    name: 'delete_owned_item',
+    description: 'Quita algo de Mis cosas. Úsalo solo si el usuario lo pide explícitamente.',
+    parameters: obj({ owned_id: str('Id de la cosa') }, ['owned_id']),
   },
   {
     name: 'add_goal',
@@ -171,6 +213,35 @@ function resolveCategory(ref: unknown): string {
   return useWishStore.getState().categories.at(-1)!.id
 }
 
+function findOwned(ref: unknown): OwnedItem | undefined {
+  const key = asString(ref)
+  if (!key) return undefined
+  const { owned } = useWishStore.getState()
+  return owned.find((o) => o.id === key) ?? owned.find((o) => normalize(o.name) === normalize(key))
+}
+
+function ownedPatch(args: Record<string, unknown>) {
+  const patch: Partial<OwnedItem> = {}
+  const name = asString(args.name)
+  if (name) patch.name = name
+  const price = asNumber(args.price)
+  if (price !== undefined) patch.price = Math.max(0, price)
+  if (args.category !== undefined) patch.categoryId = resolveCategory(args.category)
+  const year = asNumber(args.purchase_year)
+  if (year !== undefined) patch.purchaseYear = Math.round(year)
+  const month = asNumber(args.purchase_month)
+  if (month !== undefined) patch.purchaseMonth = Math.min(12, Math.max(1, Math.round(month)))
+  const acquisition = pick<Acquisition>(args.acquisition, ACQUISITIONS)
+  if (acquisition) patch.acquisition = acquisition
+  const current = asNumber(args.current_value)
+  if (current !== undefined) patch.currentValue = Math.max(0, current)
+  const image = asString(args.image_url)
+  if (image) patch.imageUrl = image
+  const notes = asString(args.notes)
+  if (notes) patch.notes = notes
+  return patch
+}
+
 function wishPatch(args: Record<string, unknown>) {
   const patch: Partial<Wish> = {}
   const name = asString(args.name)
@@ -243,6 +314,35 @@ export function executeTool(name: string, args: Record<string, unknown>, lang: L
         response: { ok: true, wish: compactWish(updated), missing: Math.max(0, updated.price - updated.saved) },
         action: act('add_savings', { name: wish.name, amount: formatPEN(amount) }),
       }
+    }
+    case 'add_owned_item': {
+      const patch = ownedPatch(args)
+      if (!patch.name) return { response: { error: 'name is required' } }
+      const now = new Date()
+      const id = store.addOwned({
+        name: patch.name,
+        categoryId: patch.categoryId ?? FALLBACK_CATEGORY_ID,
+        price: patch.price ?? 0,
+        currentValue: patch.currentValue,
+        purchaseYear: patch.purchaseYear ?? now.getFullYear(),
+        purchaseMonth: patch.purchaseMonth ?? now.getMonth() + 1,
+        acquisition: patch.acquisition ?? 'propio',
+        imageUrl: patch.imageUrl,
+        notes: patch.notes,
+      })
+      return { response: { ok: true, owned: { id, ...patch } }, action: act('add_owned', { name: patch.name }) }
+    }
+    case 'update_owned_item': {
+      const item = findOwned(args.owned_id)
+      if (!item) return notFound('owned item')
+      store.updateOwned(item.id, ownedPatch(args))
+      return { response: { ok: true }, action: act('update_owned', { name: asString(args.name) ?? item.name }) }
+    }
+    case 'delete_owned_item': {
+      const item = findOwned(args.owned_id)
+      if (!item) return notFound('owned item')
+      store.deleteOwned(item.id)
+      return { response: { ok: true }, action: act('delete_owned', { name: item.name }) }
     }
     case 'add_goal': {
       const title = asString(args.title)

@@ -2,6 +2,7 @@ import { SETUP_SLOTS } from '../../data/setupSlots'
 import type { Language } from '../../i18n'
 import { coveredAmount, goalProgress } from '../../lib/wish'
 import { type ChatMessage, useAssistantStore } from '../../store/useAssistantStore'
+import { useAuthStore } from '../../store/useAuthStore'
 import { useWishStore } from '../../store/useWishStore'
 import { type Content, generateContent, type Part } from './gemini'
 import { executeTool, FUNCTION_DECLARATIONS } from './tools'
@@ -11,7 +12,7 @@ const MAX_STEPS = 6
 
 /** Foto compacta de los datos actuales para que el modelo pueda responder y usar ids. */
 function buildDataSnapshot() {
-  const { categories, wishes, goals, setup } = useWishStore.getState()
+  const { categories, wishes, owned, goals, setup } = useWishStore.getState()
   const pending = wishes.filter((w) => w.status !== 'comprado')
   const total = pending.reduce((s, w) => s + w.price, 0)
   const saved = pending.reduce((s, w) => s + coveredAmount(w), 0)
@@ -30,6 +31,16 @@ function buildDataSnapshot() {
       ...(w.notes ? { notes: w.notes } : {}),
       ...(w.purchasedAt ? { purchasedAt: w.purchasedAt.slice(0, 10) } : {}),
     })),
+    owned: owned.map((o) => ({
+      id: o.id,
+      name: o.name,
+      category: o.categoryId,
+      pricePaid: o.price,
+      ...(o.currentValue !== undefined ? { currentValue: o.currentValue } : {}),
+      purchased: `${o.purchaseYear}-${String(o.purchaseMonth).padStart(2, '0')}`,
+      acquisition: o.acquisition,
+      ...(o.notes ? { notes: o.notes } : {}),
+    })),
     goals: goals.map((g) => ({
       id: g.id,
       title: g.title,
@@ -41,24 +52,32 @@ function buildDataSnapshot() {
       milestones: g.milestones.map((m) => ({ id: m.id, title: m.title, done: m.done })),
     })),
     setup: Object.fromEntries(SETUP_SLOTS.map((s) => [s.key, setup[s.key] ?? null])),
-    totals: { pendingWishesTotal: total, savedForPending: saved, stillNeeded: total - saved },
+    totals: {
+      pendingWishesTotal: total,
+      savedForPending: saved,
+      stillNeeded: total - saved,
+      ownedInvested: owned.reduce((s, o) => s + o.price, 0),
+      ownedCount: owned.length,
+    },
   }
 }
 
 function buildSystemPrompt(lang: Language): string {
   const { mascotName, memories } = useAssistantStore.getState()
+  const nickname = useAuthStore.getState().profile?.nickname
   const language = lang === 'en' ? 'English' : 'Spanish (Peru)'
   const today = new Date().toISOString().slice(0, 10)
   const memoryLines = memories.length ? memories.map((m) => `- [${m.id}] ${m.text}`).join('\n') : '(none yet)'
 
-  return `You are ${mascotName}, a friendly cat mascot living inside "Wishboard", the user's personal board of material wishes (things to buy, with savings) and life goals. Always reply in ${language}. Today is ${today}.
+  return `You are ${mascotName}, a friendly cat mascot living inside "Wishboard", the user's personal board of material wishes (things to buy, with savings), the things they ALREADY OWN ("Mis cosas": what they bought with their own money, gifts, etc.) and life goals. Always reply in ${language}. Today is ${today}.
 
-Personality: warm, playful and brief. A small cat touch now and then is fine, but don't overdo it.
+${nickname ? `The user's nickname is "${nickname}": call them only by that nickname, never by a real name.\n\n` : ''}Personality: warm, playful and brief. A small cat touch now and then is fine, but don't overdo it.
 
 What you do:
 1. Answer questions about the user's wishes, savings, setup and goals using ONLY the DATA below. Do the math carefully. Money is in Peruvian soles; write amounts like "S/ 1,200.00".
-2. Make changes with the tools whenever the user asks to add, edit, deposit or withdraw savings, mark as bought, delete, create goals, check milestones or assign setup pieces. Use the ids from DATA. You may call several tools in one turn.
-3. Memory: when the user asks you to remember something, or shares a lasting personal fact or preference that will help later (budget, favorite brands, plans, deadlines), call save_memory with a short third-person note. Use MEMORIES to answer what you remember. Call delete_memory when asked to forget.
+2. When the user says they already have, bought or received something, register it with add_owned_item (ask the purchase month/year and price if missing). Celebrate what they own: help them see how much they have achieved.
+3. Make changes with the tools whenever the user asks to add, edit, deposit or withdraw savings, mark as bought, delete, create goals, check milestones or assign setup pieces. Use the ids from DATA. You may call several tools in one turn.
+4. Memory: when the user asks you to remember something, or shares a lasting personal fact or preference that will help later (budget, favorite brands, plans, deadlines), call save_memory with a short third-person note. Use MEMORIES to answer what you remember. Call delete_memory when asked to forget.
 
 Rules:
 - If a new wish has no price, ask for it in one short question, unless the user says they don't know (then use 0).

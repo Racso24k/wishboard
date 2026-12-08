@@ -2,17 +2,14 @@ import { Check, KeyRound, Mic, MicOff, RotateCcw, SendHorizontal, Trash2, Volume
 import { type FormEvent, type KeyboardEvent, useCallback, useEffect, useRef, useState } from 'react'
 import { LANGUAGES, useT } from '../../i18n'
 import { useAssistantStore } from '../../store/useAssistantStore'
-import { useWishStore } from '../../store/useWishStore'
+import { selectAppData, useWishStore } from '../../store/useWishStore'
 import type { AppData } from '../../types'
 import { runAssistantTurn } from './agent'
 import { GeminiError } from './gemini'
 import { Mascot, type MascotState } from './Mascot'
 import { speak, speechRecognitionSupported, stopSpeaking, useSpeechRecognition } from './speech'
 
-const snapshot = (): AppData => {
-  const { categories, wishes, goals, setup } = useWishStore.getState()
-  return { categories, wishes, goals, setup }
-}
+const snapshot = (): AppData => selectAppData(useWishStore.getState())
 
 /** Texto simple con saltos de línea, listas "- " y **negritas**. */
 function RichText({ text }: { text: string }) {
