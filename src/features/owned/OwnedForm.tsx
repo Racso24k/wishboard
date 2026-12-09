@@ -1,4 +1,5 @@
 import { type FormEvent, useState } from 'react'
+import { ImagePicker } from '../../components/ImagePicker'
 import { useT } from '../../i18n'
 import { type OwnedInput, useWishStore } from '../../store/useWishStore'
 import type { Acquisition, OwnedItem } from '../../types'
@@ -26,6 +27,7 @@ export function OwnedForm({ item, onDone }: Props) {
     purchaseYear: String(item?.purchaseYear ?? now.getFullYear()),
     acquisition: item?.acquisition ?? ('propio' as Acquisition),
     imageUrl: item?.imageUrl ?? '',
+    imageCredit: item?.imageCredit,
     notes: item?.notes ?? '',
   })
   const [error, setError] = useState('')
@@ -50,6 +52,7 @@ export function OwnedForm({ item, onDone }: Props) {
       purchaseMonth: form.purchaseMonth,
       acquisition: form.acquisition,
       imageUrl: form.imageUrl.trim() || undefined,
+      imageCredit: form.imageUrl.trim() ? form.imageCredit : undefined,
       notes: form.notes.trim() || undefined,
       fromWishId: item?.fromWishId,
     }
@@ -63,6 +66,17 @@ export function OwnedForm({ item, onDone }: Props) {
       <div>
         <label className="label" htmlFor="o-name">{t('ownedForm.name')}</label>
         <input id="o-name" className="input" autoFocus value={form.name} onChange={(e) => set('name', e.target.value)} placeholder={t('ownedForm.namePlaceholder')} />
+      </div>
+
+      <div>
+        <span className="label">{t('wishForm.image')}</span>
+        <ImagePicker
+          name={form.name}
+          hint={categories.find((c) => c.id === form.categoryId)?.icon}
+          value={form.imageUrl}
+          credit={form.imageCredit}
+          onChange={(url, credit) => setForm((f) => ({ ...f, imageUrl: url, imageCredit: credit }))}
+        />
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
@@ -112,10 +126,6 @@ export function OwnedForm({ item, onDone }: Props) {
         <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">{t('ownedForm.currentValueHint')}</p>
       </div>
 
-      <div>
-        <label className="label" htmlFor="o-img">{t('wishForm.image')}</label>
-        <input id="o-img" className="input" type="url" value={form.imageUrl} onChange={(e) => set('imageUrl', e.target.value)} placeholder={t('wishForm.imagePlaceholder')} />
-      </div>
 
       <div>
         <label className="label" htmlFor="o-notes">{t('wishForm.notes')}</label>

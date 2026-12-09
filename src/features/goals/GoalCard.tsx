@@ -13,7 +13,16 @@ export function GoalCard({ goal, onEdit }: { goal: Goal; onEdit: () => void }) {
   const progress = goalProgress(goal)
 
   return (
-    <article className="card flex flex-col gap-4 p-5">
+    <article className="card flex flex-col gap-4 overflow-hidden p-5">
+      {goal.imageUrl && (
+        <img
+          src={goal.imageUrl}
+          alt=""
+          title={goal.imageCredit}
+          className="-mx-5 -mt-5 h-36 w-[calc(100%+2.5rem)] max-w-none object-cover"
+          onError={(e) => (e.currentTarget.style.display = 'none')}
+        />
+      )}
       <div className="flex items-start justify-between gap-3">
         <div>
           <div className="mb-1.5 flex flex-wrap items-center gap-1.5">

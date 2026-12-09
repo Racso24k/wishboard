@@ -1,5 +1,6 @@
 import { Plus, X } from 'lucide-react'
 import { type FormEvent, useState } from 'react'
+import { ImagePicker } from '../../components/ImagePicker'
 import { useT } from '../../i18n'
 import { newId } from '../../lib/format'
 import { type GoalInput, useWishStore } from '../../store/useWishStore'
@@ -13,6 +14,7 @@ export function GoalForm({ goal, onDone }: { goal?: Goal; onDone: () => void }) 
   const [title, setTitle] = useState(goal?.title ?? '')
   const [description, setDescription] = useState(goal?.description ?? '')
   const [type, setType] = useState<GoalType>(goal?.type ?? 'estudio')
+  const [image, setImage] = useState({ url: goal?.imageUrl ?? '', credit: goal?.imageCredit })
   const [status, setStatus] = useState<GoalStatus>(goal?.status ?? 'pendiente')
   const [targetDate, setTargetDate] = useState(goal?.targetDate ?? '')
   const [progress, setProgress] = useState(goal?.progress ?? 0)
@@ -34,6 +36,8 @@ export function GoalForm({ goal, onDone }: { goal?: Goal; onDone: () => void }) 
       title: title.trim(),
       description: description.trim() || undefined,
       type,
+      imageUrl: image.url.trim() || undefined,
+      imageCredit: image.url.trim() ? image.credit : undefined,
       status,
       targetDate: targetDate || undefined,
       progress,
@@ -49,6 +53,10 @@ export function GoalForm({ goal, onDone }: { goal?: Goal; onDone: () => void }) 
       <div>
         <label className="label" htmlFor="g-title">{t('goalForm.title')}</label>
         <input id="g-title" className="input" autoFocus value={title} onChange={(e) => setTitle(e.target.value)} placeholder={t('goalForm.titlePlaceholder')} />
+      </div>
+      <div>
+        <span className="label">{t('wishForm.image')}</span>
+        <ImagePicker name={title} hint={type} value={image.url} credit={image.credit} onChange={(url, credit) => setImage({ url, credit })} />
       </div>
       <div>
         <label className="label" htmlFor="g-desc">{t('goalForm.description')}</label>

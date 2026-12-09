@@ -26,7 +26,7 @@ interface State extends AppData {
   updateOwned: (id: string, patch: Partial<OwnedInput>) => void
   deleteOwned: (id: string) => void
 
-  addGoal: (input: GoalInput) => void
+  addGoal: (input: GoalInput) => string
   updateGoal: (id: string, patch: Partial<GoalInput>) => void
   deleteGoal: (id: string) => void
   toggleMilestone: (goalId: string, milestoneId: string) => void
@@ -78,6 +78,7 @@ function syncOwnedWithWish(owned: OwnedItem[], prev: Wish | undefined, next: Wis
         name: next.name,
         categoryId: next.categoryId,
         imageUrl: next.imageUrl,
+        imageCredit: next.imageCredit,
         price: next.price,
         purchaseYear: now.getFullYear(),
         purchaseMonth: now.getMonth() + 1,
@@ -166,6 +167,7 @@ export const useWishStore = create<State>()(
       addGoal: (input) => {
         const goal = withGoalDates(undefined, { ...input, id: newId(), createdAt: nowIso() })
         set((s) => ({ goals: [goal, ...s.goals] }))
+        return goal.id
       },
 
       updateGoal: (id, patch) =>

@@ -3,6 +3,7 @@ import { FALLBACK_CATEGORY_ID } from '../../data/seed'
 import { translate, type Language } from '../../i18n'
 import { formatPEN, newId } from '../../lib/format'
 import { CATEGORY_ICONS } from '../../lib/icons'
+import { firstImage } from '../../lib/imageSearch'
 import { useAssistantStore } from '../../store/useAssistantStore'
 import { useWishStore } from '../../store/useWishStore'
 import type { Acquisition, Goal, GoalStatus, GoalType, OwnedItem, Priority, Wish, WishStatus } from '../../types'
@@ -266,6 +267,22 @@ function wishPatch(args: Record<string, unknown>) {
 
 const compactWish = (w: Wish) => ({ id: w.id, name: w.name, price: w.price, saved: w.saved, status: w.status })
 
+/** Si Michi agrega algo sin imagen, busca una en segundo plano y la pone cuando llega. */
+function fillImageLater(kind: 'wish' | 'owned' | 'goal', id: string, name: string, hint?: string) {
+  void firstImage(name, hint)
+    .then((found) => {
+      if (!found) return
+      const s = useWishStore.getState()
+      const image = { imageUrl: found.url, imageCredit: found.credit }
+      if (kind === 'wish' && s.wishes.some((w) => w.id === id && !w.imageUrl)) s.updateWish(id, image)
+      if (kind === 'owned' && s.owned.some((o) => o.id === id && !o.imageUrl)) s.updateOwned(id, image)
+      if (kind === 'goal' && s.goals.some((g) => g.id === id && !g.imageUrl)) s.updateGoal(id, image)
+    })
+    .catch(() => {})
+}
+
+const iconOf = (categoryId: string) => useWishStore.getState().categories.find((c) => c.id === categoryId)?.icon
+
 export function executeTool(name: string, args: Record<string, unknown>, lang: Language): ToolOutcome {
   const store = useWishStore.getState()
   const act = (key: string, vars: Record<string, string | number>) => translate(lang, `assistant.actions.${key}`, vars)
@@ -286,6 +303,7 @@ export function executeTool(name: string, args: Record<string, unknown>, lang: L
         imageUrl: patch.imageUrl,
         notes: patch.notes,
       })
+      if (!patch.imageUrl) fillImageLater('wish', id, patch.name, iconOf(patch.categoryId ?? FALLBACK_CATEGORY_ID))
       const slot = pick<string>(args.setup_slot, SLOT_KEYS)
       if (slot) store.assignSlot(slot, id)
       return { response: { ok: true, wish: { id, ...patch }, setup_slot: slot ?? null }, action: act('add_wish', { name: patch.name }) }
@@ -330,6 +348,7 @@ export function executeTool(name: string, args: Record<string, unknown>, lang: L
         imageUrl: patch.imageUrl,
         notes: patch.notes,
       })
+      if (!patch.imageUrl) fillImageLater('owned', id, patch.name, iconOf(patch.categoryId ?? FALLBACK_CATEGORY_ID))
       return { response: { ok: true, owned: { id, ...patch } }, action: act('add_owned', { name: patch.name }) }
     }
     case 'update_owned_item': {
@@ -350,17 +369,18 @@ export function executeTool(name: string, args: Record<string, unknown>, lang: L
       const milestones = Array.isArray(args.milestones)
         ? args.milestones.map(asString).filter((m): m is string => !!m).map((m) => ({ id: newId().slice(0, 8), title: m, done: false }))
         : []
-      store.addGoal({
+      const type = pick<GoalType>(args.type, GOAL_TYPES) ?? 'personal'
+      const goalId = store.addGoal({
         title,
         description: asString(args.description),
-        type: pick<GoalType>(args.type, GOAL_TYPES) ?? 'personal',
+        type,
         status: pick<GoalStatus>(args.status, GOAL_STATUSES) ?? 'pendiente',
         targetDate: asString(args.target_date),
         progress: 0,
         milestones,
       })
-      const goal = useWishStore.getState().goals[0]
-      return { response: { ok: true, goal: { id: goal.id, title, milestones } }, action: act('add_goal', { name: title }) }
+      fillImageLater('goal', goalId, title, type)
+      return { response: { ok: true, goal: { id: goalId, title, milestones } }, action: act('add_goal', { name: title }) }
     }
     case 'update_goal': {
       const goal = findGoal(args.goal_id)

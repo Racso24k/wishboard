@@ -128,3 +128,22 @@ export async function transcribeAudio(opts: {
     .join('')
     .trim()
 }
+
+/** Pedido simple de texto (sin herramientas), para tareas cortas como armar búsquedas. */
+export async function generateText(opts: { apiKey: string; model: string; prompt: string; signal?: AbortSignal }): Promise<string> {
+  const url = `${BASE}/models/${encodeURIComponent(opts.model)}:generateContent?key=${encodeURIComponent(opts.apiKey)}`
+  const data = (await request(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    signal: opts.signal,
+    body: JSON.stringify({
+      contents: [{ role: 'user', parts: [{ text: opts.prompt }] }],
+      generationConfig: { temperature: 0 },
+    }),
+  })) as { candidates?: { content?: Content }[] }
+  return (data.candidates?.[0]?.content?.parts ?? [])
+    .filter((p) => p.text && !p.thought)
+    .map((p) => p.text)
+    .join('')
+    .trim()
+}

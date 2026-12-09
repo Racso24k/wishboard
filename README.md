@@ -56,6 +56,7 @@ Otros comandos:
 - **Metas:** tipo (estudio, personal, laboral), fecha objetivo e hitos con checkbox. El progreso sale de los hitos; si la meta no tiene hitos se usa un progreso manual. Al completar todos los hitos la meta pasa a "Logrado".
 - **Logrados:** línea de tiempo con lo comprado y las metas cumplidas, con opción de deshacer.
 - **Ajustes:** crear, renombrar, cambiar icono y eliminar categorías; exportar e importar respaldo JSON; empezar en blanco o recargar los ejemplos.
+- **Imágenes automáticas:** al escribir el nombre de un deseo, una cosa o una meta se buscan fotos con licencia libre y se elige la primera; debajo aparecen otras opciones, una búsqueda con tus propias palabras, pegar URL o quitarla. Lo que agrega Michi también recibe imagen sola. Detalle abajo.
 - **Asistente Michi:** ver la sección de abajo.
 - **Apariencia:** tema oscuro, claro o según el sistema; idioma español o inglés.
 - Responsive: barra inferior y chat a pantalla completa en celular.
@@ -154,6 +155,15 @@ Si cambia la URL donde se publica la app, hay que agregarla a `additional_redire
 - **Correo:** la confirmación de correo está desactivada porque el servidor de correo incluido en Supabase solo envía a miembros del equipo. Para recuperar contraseñas o confirmar correos hace falta configurar un SMTP propio (por ejemplo Resend, que tiene plan gratis) en `auth.email.smtp`.
 - **Pausa por inactividad:** un proyecto gratis de Supabase se pausa tras una semana sin uso; se reactiva desde el dashboard.
 - **Sincronización:** último en escribir gana; si editas en dos dispositivos a la vez, se conserva el último cambio.
+
+## Imágenes automáticas
+
+`src/lib/imageSearch.ts` y `src/components/ImagePicker.tsx`.
+
+- **Fuentes:** Wikimedia Commons y Openverse. Son gratis, no piden key, aceptan pedidos desde el navegador y sus imágenes tienen licencia libre (Creative Commons o dominio público). Se guarda el autor y la licencia en `imageCredit` y se muestra al pasar el mouse.
+- **Búsqueda en inglés:** estas fuentes responden bien a términos cortos en inglés ("graphics card") y mal a frases en español ("Monitor 27 pulgadas" no devuelve nada). Si hay API key de Gemini, Gemini propone 3 búsquedas de específica a genérica; si no, un diccionario local traduce las palabras comunes (tarjeta gráfica, audífonos, moto, ingeniería civil...) y conserva marcas y modelos (RTX 4070, iPhone, Cusco). Como respaldo se usa la categoría o el tipo de meta.
+- **Cuándo se reemplaza:** solo si el elemento empezó sin imagen y el usuario no eligió una a mano. Al editar algo que ya tiene foto no se toca.
+- Las fotos de productos muy nuevos o modelos exactos pueden no existir con licencia libre; en ese caso sale una foto genérica de la categoría y se puede pegar la URL de la tienda.
 
 ## Decisiones de diseño
 

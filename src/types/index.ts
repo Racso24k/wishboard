@@ -16,6 +16,8 @@ export interface Wish {
   name: string
   categoryId: string
   imageUrl?: string
+  /** autor y licencia de la imagen si vino de la búsqueda automática */
+  imageCredit?: string
   /** precio estimado en soles (PEN) */
   price: number
   link?: string
@@ -39,6 +41,8 @@ export interface Goal {
   title: string
   description?: string
   type: GoalType
+  imageUrl?: string
+  imageCredit?: string
   targetDate?: string
   status: GoalStatus
   /** progreso manual (0-100), solo se usa si la meta no tiene hitos */
@@ -56,6 +60,8 @@ export interface OwnedItem {
   name: string
   categoryId: string
   imageUrl?: string
+  /** autor y licencia de la imagen si vino de la búsqueda automática */
+  imageCredit?: string
   /** lo que pagó, en soles */
   price: number
   /** valor actual estimado, opcional */
