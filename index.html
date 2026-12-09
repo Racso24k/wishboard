@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="es" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Wishboard · Tus deseos, tus cosas y tus metas en un solo lugar</title>
+    <meta name="description" content="Anota lo que quieres comprar, lo que ya tienes y tus metas. Ahorra con un plan, arma tu setup y celebra cada logro. Gratis, con asistente de IA y comunidad." />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Wishboard" />
+    <meta property="og:description" content="Mira todo lo que ya lograste y lo que viene. Deseos, cosas, metas, ahorro y comunidad, gratis." />
+    <meta property="og:url" content="https://racso24k.github.io/wishboard/" />
+    <meta property="og:image" content="https://racso24k.github.io/wishboard/landing/og.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script>
+      // Los enlaces viejos (#/deseos, #/cosas...) ahora viven en /app/
+      if (location.hash.indexOf('#/') === 0) location.replace('./app/' + location.hash)
+      try {
+        var pref = JSON.parse(localStorage.getItem('wishboard-landing') || '{}').theme
+        var saved = JSON.parse(localStorage.getItem('wishboard-v1') || '{}')
+        var theme = pref || (saved.state && saved.state.theme)
+        var dark = theme === 'light' ? false : theme === 'system' ? matchMedia('(prefers-color-scheme: dark)').matches : true
+        if (!dark) document.documentElement.classList.remove('dark')
+      } catch (e) {}
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/landing/main.tsx"></script>
+  </body>
+</html>

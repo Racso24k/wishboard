@@ -8,6 +8,22 @@ Con una cuenta (Google, GitHub o correo) los datos se guardan en la nube y se pu
 
 Incluye a **Michi**, una mascota animada con IA: le escribo o le hablo ("agrega un monitor de 1200 soles al setup", "abona 200 a la gráfica", "¿cuánto me falta para el vehículo?") y ella hace los cambios, responde con mis datos y recuerda lo que le pido.
 
+## Repositorios
+
+| Repo | Qué contiene |
+| --- | --- |
+| **wishboard** (este) | Frontend: landing (`/`) y app (`/app/`), React + Vite, publicado en GitHub Pages |
+| [wishboard-backend](https://github.com/Racso24k/wishboard-backend) | Backend: esquema de Postgres, reglas RLS, auth y storage de Supabase, migraciones, pruebas de seguridad y despliegue |
+
+El frontend solo necesita la URL y la clave pública del proyecto; toda la lógica de seguridad vive en el backend.
+
+| Página | URL | Entrada |
+| --- | --- | --- |
+| Landing | https://racso24k.github.io/wishboard/ | `index.html` + `src/landing/` |
+| App | https://racso24k.github.io/wishboard/app/ | `app/index.html` + `src/main.tsx` |
+
+Los enlaces antiguos (`/wishboard/#/deseos`) se redirigen solos a `/wishboard/app/#/deseos`.
+
 ## Cómo correrlo en local
 
 Requisitos: Node 20 o superior.
@@ -17,7 +33,7 @@ npm install
 npm run dev
 ```
 
-Abrir http://localhost:5173
+Abrir http://localhost:5173 (landing) y http://localhost:5173/app/ (app).
 
 Para usar cuentas y comunidad en local, crea `.env.local` a partir de `.env.example` con la URL y la clave pública (publishable) del proyecto de Supabase. Sin ese archivo la app funciona igual, en modo solo local.
 
@@ -116,9 +132,6 @@ Toda la seguridad está en la base de datos con **Row Level Security**; la clave
 ### Archivos clave
 
 ```
-supabase/
-├── config.jsonc                     auth: URLs de redirección, proveedores Google/GitHub
-└── migrations/20261205090000_init.sql  tablas, RLS, funciones, trigger de registro, bucket
 src/lib/supabase.ts                  cliente (PKCE) y subida de imágenes redimensionadas
 src/lib/cloudSync.ts                 sincronización del tablero
 src/store/useAuthStore.ts            sesión, perfil, login y logout
@@ -126,19 +139,14 @@ src/features/account/                login, perfil, privacidad
 src/features/community/              publicaciones, amigos, búsqueda, perfil de amigo
 ```
 
-### Cómo se configuró (y cómo reproducirlo)
+### Configuración
 
-Todo el esquema y la configuración de auth están versionados; el proyecto se maneja con la CLI de Supabase (`npx supabase`, ya incluida como dependencia de desarrollo).
+El esquema, las reglas RLS, la configuración de auth y su despliegue están en [wishboard-backend](https://github.com/Racso24k/wishboard-backend), con su propio README. Aquí solo hace falta:
 
-1. **Secretos locales:** copia `supabase/.secrets.env.example` a `supabase/.secrets.env` (ignorado por git) y complétalo. Cárgalo con `set -a; . supabase/.secrets.env; set +a`.
-2. **Proyecto:** `npx supabase projects create wishboard --org-id <org> --region sa-east-1 --db-password "$SUPABASE_DB_PASSWORD"` y luego `npx supabase link --project-ref <ref>`.
-3. **Base de datos:** `npx supabase db push --remote --password "$SUPABASE_DB_PASSWORD"` aplica las migraciones de `supabase/migrations`.
-4. **Auth:** `npx supabase config push --project-ref <ref>` sube URLs de redirección y proveedores (los client id y secret se leen de las variables `SUPABASE_AUTH_EXTERNAL_*`).
-5. **GitHub OAuth App** (github.com > Settings > Developer settings > OAuth Apps): callback `https://<ref>.supabase.co/auth/v1/callback`.
-6. **Google OAuth** (Google Cloud > Google Auth Platform): app externa, cliente "Aplicación web" con el mismo callback como URI de redirección.
-7. **Frontend:** `.env.local` en local; en GitHub Actions, variables de repositorio `VITE_SUPABASE_URL` y `VITE_SUPABASE_PUBLISHABLE_KEY` (Settings > Secrets and variables > Actions > Variables). Son valores públicos.
+- **Local:** `.env.local` a partir de `.env.example` con `VITE_SUPABASE_URL` y `VITE_SUPABASE_PUBLISHABLE_KEY`.
+- **GitHub Actions:** las mismas dos variables como variables de repositorio (Settings > Secrets and variables > Actions > Variables). Son valores públicos.
 
-Para cambiar el esquema: crea una nueva migración con `npx supabase migration new <nombre>`, escribe el SQL y vuelve a hacer `db push`. No edites migraciones ya aplicadas.
+Si cambia la URL donde se publica la app, hay que agregarla a `additional_redirect_urls` en `supabase/config.jsonc` del backend; ya se aceptan `racso24k.github.io/wishboard/**` y `localhost`.
 
 ### Límites conocidos del plan gratuito
 
@@ -174,10 +182,14 @@ Para cambiar el esquema: crea una nueva migración con `npx supabase migration n
 ## Estructura
 
 ```
+index.html                  landing
+app/index.html              app
+public/landing/             capturas de la app usadas en la landing e imagen para redes (og.png)
 src/
+├── landing/                landing: Landing.tsx y textos es/en en copy.ts
 ├── App.tsx                 rutas
 ├── i18n/                   diccionarios es/en y hook useT()
-├── main.tsx
+├── main.tsx                entrada de la app
 ├── index.css               Tailwind + utilidades propias
 ├── types/                  modelo de datos (Wish, Goal, Category...)
 ├── store/
@@ -254,9 +266,12 @@ Ajustes > Exportar JSON descarga `wishboard-respaldo-AAAA-MM-DD.json`. Importar 
 
 ## Despliegue
 
-Cada push a `main` ejecuta `.github/workflows/deploy.yml`, que compila y publica en GitHub Pages:
+Cada push a `main` ejecuta `.github/workflows/deploy.yml`, que compila las dos páginas (Vite multipágina, ver `vite.config.ts`) y las publica en GitHub Pages:
 
-https://racso24k.github.io/wishboard/
+- Landing: https://racso24k.github.io/wishboard/
+- App: https://racso24k.github.io/wishboard/app/
+
+Las capturas de la landing se generan desde la app con datos de ejemplo (Playwright, 1280 x 820 y 390 x 780) y se guardan en WebP.
 
 ## Ideas para siguientes versiones
 
