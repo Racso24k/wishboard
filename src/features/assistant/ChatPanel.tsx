@@ -5,9 +5,9 @@ import { useAssistantStore } from '../../store/useAssistantStore'
 import { selectAppData, useWishStore } from '../../store/useWishStore'
 import type { AppData } from '../../types'
 import { runAssistantTurn } from './agent'
-import { GeminiError } from './gemini'
+import { GeminiError, transcribeAudio } from './gemini'
 import { Mascot, type MascotState } from './Mascot'
-import { speak, speechRecognitionSupported, stopSpeaking, useSpeechRecognition } from './speech'
+import { speak, speechRecognitionSupported, stopSpeaking, useVoiceInput, type VoiceError } from './speech'
 
 const snapshot = (): AppData => selectAppData(useWishStore.getState())
 
@@ -93,11 +93,26 @@ export function ChatPanel({ onClose, onMascotState }: Props) {
     [addMessage, lang, loading, speechLang, t],
   )
 
-  const { listening, interim, start, stop } = useSpeechRecognition(speechLang, (finalText) => send(finalText, true))
+  const onVoiceFinal = useCallback((text: string) => send(text, true), [send])
+  const onVoiceError = useCallback((e: VoiceError) => setNotice(t(`assistant.voiceErrors.${e}`)), [t])
+  const transcribe = useCallback(
+    (base64: string, mimeType: string) => {
+      const { apiKey: key, model } = useAssistantStore.getState()
+      return transcribeAudio({ apiKey: key, model, base64, mimeType, language: speechLang })
+    },
+    [speechLang],
+  )
+  const { listening, transcribing, interim, start, stop } = useVoiceInput({
+    lang: speechLang,
+    onFinal: onVoiceFinal,
+    onError: onVoiceError,
+    transcribe,
+  })
+  const busy = loading || transcribing
 
   useEffect(() => {
-    onMascotState(listening ? 'listening' : loading ? 'thinking' : talking ? 'talking' : happy ? 'happy' : 'idle')
-  }, [listening, loading, talking, happy, onMascotState])
+    onMascotState(listening ? 'listening' : busy ? 'thinking' : talking ? 'talking' : happy ? 'happy' : 'idle')
+  }, [listening, busy, talking, happy, onMascotState])
 
   useEffect(() => {
     listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: 'smooth' })
@@ -114,6 +129,7 @@ export function ChatPanel({ onClose, onMascotState }: Props) {
   const toggleMic = () => {
     if (listening) return stop()
     stopSpeaking()
+    setNotice('')
     if (!speechRecognitionSupported()) return setNotice(t('assistant.noVoiceSupport'))
     start()
   }
@@ -137,9 +153,9 @@ export function ChatPanel({ onClose, onMascotState }: Props) {
     setNotice(t('assistant.undone'))
   }
 
-  const state: MascotState = listening ? 'listening' : loading ? 'thinking' : talking ? 'talking' : happy ? 'happy' : 'idle'
+  const state: MascotState = listening ? 'listening' : busy ? 'thinking' : talking ? 'talking' : happy ? 'happy' : 'idle'
   const isMac = /Mac|iPhone|iPad/.test(navigator.platform)
-  const busyText = listening ? t('assistant.listening') : loading ? t('assistant.thinking') : null
+  const busyText = listening ? t('assistant.listening') : transcribing ? t('assistant.transcribing') : loading ? t('assistant.thinking') : null
 
   return (
     <div
@@ -272,7 +288,7 @@ export function ChatPanel({ onClose, onMascotState }: Props) {
         <button
           type="button"
           onClick={toggleMic}
-          disabled={!apiKey || loading}
+          disabled={!apiKey || busy}
           title={listening ? t('assistant.stopListening') : t('assistant.listen')}
           aria-label={listening ? t('assistant.stopListening') : t('assistant.listen')}
           className={`btn shrink-0 rounded-full p-2.5 ${listening ? 'bg-red-500 text-white hover:bg-red-400' : 'bg-zinc-200 text-zinc-700 hover:bg-zinc-300 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700'}`}
@@ -282,11 +298,11 @@ export function ChatPanel({ onClose, onMascotState }: Props) {
         <textarea
           ref={inputRef}
           rows={1}
-          value={listening ? interim : input}
+          value={listening || transcribing ? interim : input}
           onChange={(e) => setInput(e.target.value)}
           onKeyDown={onKeyDown}
-          disabled={!apiKey || listening}
-          placeholder={listening ? t('assistant.listening') : t('assistant.placeholder', { name: mascotName })}
+          disabled={!apiKey || listening || transcribing}
+          placeholder={listening ? t('assistant.listening') : transcribing ? t('assistant.transcribing') : t('assistant.placeholder', { name: mascotName })}
           className="input max-h-32 min-h-[42px] resize-none"
         />
         <button type="submit" disabled={!apiKey || loading || !input.trim()} className="btn-primary shrink-0 rounded-full p-2.5" aria-label={t('assistant.send')}>

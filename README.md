@@ -80,7 +80,7 @@ Botón flotante con un gato animado (o `Ctrl + K` / `⌘ + K`). Tiene cinco esta
 
 Cada cambio aparece como etiqueta bajo la respuesta y se puede revertir con **Deshacer cambios**.
 
-**Voz:** el botón de micrófono usa el dictado del navegador (Web Speech API): funciona en Chrome, Edge y Safari, no en Firefox. Si le hablas, te responde en voz alta; también puedes activar que siempre lea sus respuestas.
+**Voz:** el botón de micrófono usa primero el dictado del navegador (Web Speech API), que muestra el texto mientras hablas; funciona en Chrome, Edge y Safari. Brave, Arc, Opera y Firefox no tienen ese servicio (en los Chromium falla al instante con el error `network`), así que en ese caso la app graba el audio con `MediaRecorder` y lo transcribe Gemini con la misma API key. El cambio se recuerda en `localStorage` (`wishboard-voice-mode`). En los dos modos la escucha termina sola tras una pausa de unos 2 segundos o al tocar el botón otra vez, y si algo falla se muestra el motivo (micrófono bloqueado, sin micrófono, no se oyó nada). Si le hablas, te responde en voz alta; también puedes activar que siempre lea sus respuestas.
 
 **Memoria:** guarda el historial del chat (últimos 120 mensajes, envía los 20 más recientes como contexto) y una lista de recuerdos que se ve y se borra en Ajustes > Asistente. Con cuenta, los recuerdos se sincronizan con el tablero; el chat se queda en el dispositivo. Si tienes apodo, Michi te llama solo por él.
 
@@ -225,7 +225,7 @@ src/
         ├── agent.ts             system prompt, contexto y ciclo de herramientas
         ├── tools.ts             declaraciones y ejecución de funciones
         ├── gemini.ts            cliente REST de Gemini
-        └── speech.ts            dictado y lectura en voz alta
+        └── speech.ts            entrada por voz (dictado o grabación + Gemini) y lectura en voz alta
 ```
 
 ## Modelo de datos

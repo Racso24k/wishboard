@@ -95,3 +95,36 @@ export async function listModels(apiKey: string): Promise<string[]> {
     .filter((name) => name.startsWith('gemini') && !excluded.test(name))
     .sort((a, b) => b.localeCompare(a, undefined, { numeric: true }))
 }
+
+/**
+ * Transcribe un audio corto con Gemini (respaldo para navegadores sin dictado propio, como Brave).
+ * Usa la misma key y modelo del asistente; el audio va en base64 dentro del pedido.
+ */
+export async function transcribeAudio(opts: {
+  apiKey: string
+  model: string
+  base64: string
+  mimeType: string
+  language: string
+  signal?: AbortSignal
+}): Promise<string> {
+  const url = `${BASE}/models/${encodeURIComponent(opts.model)}:generateContent?key=${encodeURIComponent(opts.apiKey)}`
+  const prompt =
+    `Transcribe literalmente lo que dice la persona en este audio (idioma esperado: ${opts.language}). ` +
+    'Responde solo con la transcripción, sin comillas ni comentarios. Si no se entiende ninguna palabra, responde vacío.'
+  const data = (await request(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    signal: opts.signal,
+    body: JSON.stringify({
+      contents: [{ role: 'user', parts: [{ text: prompt }, { inlineData: { mimeType: opts.mimeType, data: opts.base64 } }] }],
+      generationConfig: { temperature: 0 },
+    }),
+  })) as { candidates?: { content?: Content }[] }
+  const parts = data.candidates?.[0]?.content?.parts ?? []
+  return parts
+    .filter((p) => p.text && !p.thought)
+    .map((p) => p.text)
+    .join('')
+    .trim()
+}
