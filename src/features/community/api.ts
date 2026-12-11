@@ -106,5 +106,6 @@ export interface FriendBoard {
 export async function getFriendBoard(target: string): Promise<FriendBoard> {
   const { data, error } = await client().rpc('get_friend_board', { target })
   if (error) throw error
-  return data as FriendBoard
+  // JSON armado por get_friend_board en el backend (solo lo que el amigo comparte)
+  return data as unknown as FriendBoard
 }

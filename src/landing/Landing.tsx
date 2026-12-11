@@ -21,48 +21,12 @@ import {
 } from 'lucide-react'
 import { Mascot } from '../features/assistant/Mascot'
 import { copy, type LandingLang } from './copy'
+import { hasSession, initialLang, savePrefs } from './prefs'
 
 const APP_URL = './app/'
-const PREFS_KEY = 'wishboard-landing'
 const FEATURE_ICONS = { wishes: Heart, owned: Package, setup: Monitor, goals: Target, michi: Brain, community: Users }
 const PRIVACY_ICONS = [EyeOff, ShieldCheck, Lock]
 const BULLET_ICONS = [Mic, Brain, Check, Undo2]
-
-function readPrefs(): { lang?: LandingLang; theme?: 'dark' | 'light' } {
-  try {
-    return JSON.parse(localStorage.getItem(PREFS_KEY) || '{}')
-  } catch {
-    return {}
-  }
-}
-
-function initialLang(): LandingLang {
-  const saved = readPrefs().lang
-  if (saved) return saved
-  try {
-    const app = JSON.parse(localStorage.getItem('wishboard-v1') || '{}')
-    if (app.state?.language === 'en' || app.state?.language === 'es') return app.state.language
-  } catch {
-    /* sin datos de la app */
-  }
-  return navigator.language.toLowerCase().startsWith('es') ? 'es' : 'en'
-}
-
-function hasSession() {
-  try {
-    return Boolean(localStorage.getItem('wishboard-auth') || localStorage.getItem('wishboard-v1'))
-  } catch {
-    return false
-  }
-}
-
-function savePrefs(patch: Record<string, string>) {
-  try {
-    localStorage.setItem(PREFS_KEY, JSON.stringify({ ...readPrefs(), ...patch }))
-  } catch {
-    /* modo privado */
-  }
-}
 
 export function Landing() {
   const [lang, setLang] = useState<LandingLang>(initialLang)
@@ -314,6 +278,7 @@ export function Landing() {
       <footer className="border-t border-zinc-200 py-8 text-sm text-zinc-500 dark:border-zinc-800">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-4 px-4">
           <span>© 2026 Wishboard · {t.footer.made}</span>
+          <a className="hover:text-zinc-900 dark:hover:text-white" href="privacidad/">{t.footer.privacy}</a>
           <span className="ml-auto flex items-center gap-4">
             <Code2 size={16} />
             <a className="hover:text-zinc-900 dark:hover:text-white" href="https://github.com/Racso24k/wishboard">{t.footer.frontend}</a>

@@ -7,6 +7,7 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
+    "types:sync": "curl -fsSL https://raw.githubusercontent.com/Racso24k/wishboard-backend/main/types/database.ts -o src/types/database.ts",
     "preview": "vite preview"
   },
   "dependencies": {

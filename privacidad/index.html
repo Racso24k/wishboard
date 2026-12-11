@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="es" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="../favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Política de privacidad · Wishboard</title>
+    <meta name="description" content="Qué datos guarda Wishboard, para qué y cómo eliminarlos." />
+    <script>
+      try {
+        var pref = JSON.parse(localStorage.getItem('wishboard-landing') || '{}').theme
+        var saved = JSON.parse(localStorage.getItem('wishboard-v1') || '{}')
+        var theme = pref || (saved.state && saved.state.theme)
+        var dark = theme === 'light' ? false : theme === 'system' ? matchMedia('(prefers-color-scheme: dark)').matches : true
+        if (!dark) document.documentElement.classList.remove('dark')
+      } catch (e) {}
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/landing/privacy-main.tsx"></script>
+  </body>
+</html>

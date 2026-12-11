@@ -3,6 +3,7 @@ import { useAssistantStore } from '../store/useAssistantStore'
 import { useAuthStore } from '../store/useAuthStore'
 import { emptyData, selectAppData, useWishStore } from '../store/useWishStore'
 import type { AppData } from '../types'
+import type { Json } from '../types/database'
 import { supabase } from './supabase'
 
 /**
@@ -65,7 +66,7 @@ async function push(force = false) {
   setStatus('saving')
   const { data, error } = await supabase
     .from('boards')
-    .upsert({ user_id: userId, data: payload })
+    .upsert({ user_id: userId, data: payload as unknown as NonNullable<Json> })
     .select('updated_at')
     .single()
   if (error) {
@@ -90,7 +91,7 @@ async function pullIfNewer() {
   if (!supabase || !userId || timer) return
   const { data } = await supabase.from('boards').select('data, updated_at').eq('user_id', userId).maybeSingle()
   if (data && data.updated_at !== lastRemoteUpdate && JSON.stringify(data.data) !== lastJson) {
-    applyRemote(data.data as CloudPayload)
+    applyRemote(data.data as unknown as CloudPayload)
     lastRemoteUpdate = data.updated_at
   }
 }
@@ -109,7 +110,7 @@ export async function startCloudSync(uid: string) {
 
   const local = useWishStore.getState()
   const localData = selectAppData(local)
-  const remote = row?.data as CloudPayload | undefined
+  const remote = row?.data as unknown as CloudPayload | undefined
   const remoteHasData = !!remote && (hasContent({ ...emptyData(), ...remote }) || !!remote.categories?.length)
   const localIsOwn = !local.isSample && local.syncedUserId === null && hasContent(localData)
 

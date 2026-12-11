@@ -21,6 +21,7 @@ El frontend solo necesita la URL y la clave pública del proyecto; toda la lógi
 | --- | --- | --- |
 | Landing | https://racso24k.github.io/wishboard/ | `index.html` + `src/landing/` |
 | App | https://racso24k.github.io/wishboard/app/ | `app/index.html` + `src/main.tsx` |
+| Privacidad | https://racso24k.github.io/wishboard/privacidad/ | `privacidad/index.html` + `src/landing/Privacy.tsx` |
 
 Los enlaces antiguos (`/wishboard/#/deseos`) se redirigen solos a `/wishboard/app/#/deseos`.
 
@@ -49,7 +50,7 @@ Otros comandos:
 
 - **Inicio:** total de lo que deseo, lo ahorrado, lo que falta y lo ya comprado; las 3 prioridades más altas; avance del setup y de las metas; aviso cuando el ahorro de un deseo ya está completo.
 - **Mis cosas:** lo que ya tienes con precio pagado, mes y año de compra, cómo lo conseguiste (con tu dinero, regalo o compartido) y valor actual estimado opcional. Muestra total invertido, valor actual, lo comprado con tu propio dinero, cuánto tiempo lo tienes y agrupa por año. Al marcar un deseo como comprado pasa solo a Mis cosas.
-- **Cuenta:** login con Google, GitHub o correo; perfil con nombre (privado), apodo, foto y bio; qué secciones ven tus amigos; estado de sincronización.
+- **Cuenta:** login con Google, GitHub o correo; perfil con nombre (privado), apodo, foto y bio; qué secciones ven tus amigos; estado de sincronización; eliminar la cuenta (borra fotos, perfil, tablero, amistades y publicaciones; se confirma escribiendo el apodo).
 - **Comunidad:** publicaciones con foto, buscar personas por apodo, solicitudes de amistad, lista de amigos y perfil de cada amigo con lo que comparte.
 - **Deseos:** tarjetas con imagen, precio en soles, barra de ahorro y estado. Filtros por categoría, estado y prioridad. Orden por prioridad, avance, precio o fecha. Botón "Abonar" para registrar ahorro (o retirarlo) y botón "Comprado".
 - **Mi Setup:** 13 piezas (CPU, GPU, placa, RAM, almacenamiento, fuente, case, monitor, teclado, mouse, audífonos, silla, escritorio). Cada pieza se vincula a un deseo nuevo o existente y se calcula el costo total del setup y cuánto falta.
@@ -147,6 +148,10 @@ El esquema, las reglas RLS, la configuración de auth y su despliegue están en 
 - **Local:** `.env.local` a partir de `.env.example` con `VITE_SUPABASE_URL` y `VITE_SUPABASE_PUBLISHABLE_KEY`.
 - **GitHub Actions:** las mismas dos variables como variables de repositorio (Settings > Secrets and variables > Actions > Variables). Son valores públicos.
 
+**Tipos de la base de datos:** `src/types/database.ts` es una copia de `types/database.ts` del backend, generado con `supabase gen types`. El cliente se crea como `createClient<Database>()`, así que si cambia una tabla o una función el build del frontend marca dónde. Para actualizarlo: `npm run types:sync`. Las columnas JSON (el tablero) se convierten de forma explícita en `src/lib/cloudSync.ts` y `src/features/community/api.ts`.
+
+**Política de privacidad:** `/privacidad/` explica qué datos se guardan, con quién se comparten y cómo borrarlos. Es requisito de Google para abrir el login a cualquier persona; si cambia algo de los datos, actualizar `src/landing/privacyCopy.ts` y su fecha.
+
 Si cambia la URL donde se publica la app, hay que agregarla a `additional_redirect_urls` en `supabase/config.jsonc` del backend; ya se aceptan `racso24k.github.io/wishboard/**` y `localhost`.
 
 ### Límites conocidos del plan gratuito
@@ -194,9 +199,10 @@ Si cambia la URL donde se publica la app, hay que agregarla a `additional_redire
 ```
 index.html                  landing
 app/index.html              app
+privacidad/index.html       política de privacidad
 public/landing/             capturas de la app usadas en la landing e imagen para redes (og.png)
 src/
-├── landing/                landing: Landing.tsx y textos es/en en copy.ts
+├── landing/                landing (Landing.tsx, copy.ts) y privacidad (Privacy.tsx, privacyCopy.ts)
 ├── App.tsx                 rutas
 ├── i18n/                   diccionarios es/en y hook useT()
 ├── main.tsx                entrada de la app

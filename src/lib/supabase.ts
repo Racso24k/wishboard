@@ -1,4 +1,5 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
+import type { Database } from '../types/database'
 
 const url = import.meta.env.VITE_SUPABASE_URL as string | undefined
 const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined
@@ -10,9 +11,9 @@ const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined
  * flowType 'pkce': el proveedor vuelve con ?code= en la query, que convive bien
  * con el HashRouter (#/ruta) y GitHub Pages.
  */
-export const supabase: SupabaseClient | null =
+export const supabase: SupabaseClient<Database> | null =
   url && key
-    ? createClient(url, key, {
+    ? createClient<Database>(url, key, {
         auth: {
           flowType: 'pkce',
           persistSession: true,
@@ -30,34 +31,14 @@ export function authRedirectUrl(): string {
   return `${window.location.origin}${window.location.pathname}`
 }
 
-export interface Profile {
-  id: string
-  nickname: string | null
-  avatar_url: string | null
-  bio: string | null
-  share_wishes: boolean
-  share_owned: boolean
-  share_goals: boolean
-  share_savings: boolean
-}
+// Tipos de las tablas generados desde el esquema del backend (wishboard-backend/types/database.ts).
+// Se actualizan con `npm run types:sync`; si cambia una tabla, el build avisa dónde.
+type Tables = Database['public']['Tables']
 
+export type Profile = Omit<Tables['profiles']['Row'], 'created_at' | 'updated_at'>
 export type PublicProfile = Pick<Profile, 'id' | 'nickname' | 'avatar_url' | 'bio'>
-
-export interface Friendship {
-  id: number
-  requester: string
-  addressee: string
-  status: 'pending' | 'accepted'
-  created_at: string
-}
-
-export interface Post {
-  id: string
-  user_id: string
-  body: string
-  image_url: string | null
-  created_at: string
-}
+export type Friendship = Tables['friendships']['Row']
+export type Post = Tables['posts']['Row']
 
 /** Reduce y comprime una imagen antes de subirla (ahorra almacenamiento y datos). */
 export async function resizeImage(file: File, maxSize: number): Promise<Blob> {

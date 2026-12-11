@@ -66,7 +66,7 @@ export const copy = {
       ],
     },
     final: { title: 'Empieza a ver todo lo que ya lograste', text: 'Toma un minuto. Sin tarjeta, sin instalar nada.' },
-    footer: { made: 'Hecho por Racso24k', code: 'Código', frontend: 'Frontend', backend: 'Backend' },
+    footer: { made: 'Hecho por Racso24k', privacy: 'Privacidad', frontend: 'Frontend', backend: 'Backend' },
     theme: 'Cambiar tema',
   },
   en: {
@@ -136,7 +136,7 @@ export const copy = {
       ],
     },
     final: { title: 'Start seeing everything you already achieved', text: 'It takes a minute. No card, nothing to install.' },
-    footer: { made: 'Made by Racso24k', code: 'Code', frontend: 'Frontend', backend: 'Backend' },
+    footer: { made: 'Made by Racso24k', privacy: 'Privacy', frontend: 'Frontend', backend: 'Backend' },
     theme: 'Toggle theme',
   },
 }

@@ -22,6 +22,7 @@ interface AuthState {
   signInWithEmail: (email: string, password: string) => Promise<void>
   signUpWithEmail: (email: string, password: string) => Promise<void>
   signOut: () => Promise<void>
+  deleteAccount: () => Promise<void>
   loadProfile: () => Promise<void>
   updateProfile: (patch: ProfilePatch, fullName?: string) => Promise<void>
   setSyncStatus: (s: SyncStatus) => void
@@ -95,6 +96,28 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
     await stopCloudSync(true)
     await supabase.auth.signOut()
     // los datos ya están en la nube: se limpia este navegador
+    useWishStore.setState({ ...emptyData(), isSample: false, syncedUserId: null })
+    useAssistantStore.getState().clearMessages()
+    useAssistantStore.getState().clearMemories()
+  },
+
+  deleteAccount: async () => {
+    const userId = get().user?.id
+    if (!supabase || !userId) return
+    await stopCloudSync(false)
+    try {
+      // fotos propias primero: Storage no permite borrarlas desde SQL
+      const bucket = supabase.storage.from('media')
+      const { data: files } = await bucket.list(userId, { limit: 1000 })
+      if (files?.length) await bucket.remove(files.map((f) => `${userId}/${f.name}`))
+      // borra el usuario; perfil, tablero, amistades y publicaciones caen en cascada
+      const { error } = await supabase.rpc('delete_my_account')
+      if (error) throw error
+    } catch (err) {
+      void startCloudSync(userId)
+      throw err
+    }
+    await supabase.auth.signOut({ scope: 'local' })
     useWishStore.setState({ ...emptyData(), isSample: false, syncedUserId: null })
     useAssistantStore.getState().clearMessages()
     useAssistantStore.getState().clearMemories()

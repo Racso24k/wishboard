@@ -1,4 +1,4 @@
-import { Camera, CircleUserRound, Cloud, CloudOff, GitBranch, LoaderCircle, LogOut, Mail, RefreshCw } from 'lucide-react'
+import { Camera, CircleUserRound, Cloud, CloudOff, GitBranch, LoaderCircle, LogOut, Mail, RefreshCw, Trash2 } from 'lucide-react'
 import { type FormEvent, useRef, useState } from 'react'
 import { Avatar } from '../../components/Avatar'
 import { PageHeader } from '../../components/ui'
@@ -91,6 +91,12 @@ function LoginCard() {
         {mode === 'signin' ? t('account.noAccount') : t('account.haveAccount')}
       </button>
       <p className="text-center text-xs text-zinc-500">{t('account.localNote')}</p>
+      <p className="text-center text-xs text-zinc-500 dark:text-zinc-400">
+        {t('account.privacyNote')}{' '}
+        <a className="underline hover:text-zinc-900 dark:hover:text-white" href="../privacidad/" target="_blank" rel="noreferrer">
+          {t('account.privacyLink')}
+        </a>
+      </p>
     </section>
   )
 }
@@ -202,6 +208,59 @@ function PrivacyCard() {
   )
 }
 
+function DeleteAccountCard() {
+  const { t } = useT()
+  const { profile, deleteAccount } = useAuthStore()
+  const [open, setOpen] = useState(false)
+  const [confirmText, setConfirmText] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  // se confirma escribiendo el apodo (o ELIMINAR si aún no tiene)
+  const expected = profile?.nickname ?? t('account.delete.word')
+
+  async function run(e: FormEvent) {
+    e.preventDefault()
+    if (confirmText.trim().toLowerCase() !== expected.toLowerCase()) return
+    setBusy(true)
+    setError('')
+    try {
+      await deleteAccount()
+      window.location.hash = '#/'
+    } catch (err) {
+      setError(errorText(t, err))
+      setBusy(false)
+    }
+  }
+
+  return (
+    <section className="card border-red-200 p-5 dark:border-red-900/60">
+      <h2 className="font-semibold text-red-600 dark:text-red-400">{t('account.delete.title')}</h2>
+      <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">{t('account.delete.text')}</p>
+      {!open ? (
+        <button className="btn-danger mt-4" onClick={() => setOpen(true)}>
+          <Trash2 size={16} /> {t('account.delete.button')}
+        </button>
+      ) : (
+        <form onSubmit={run} className="mt-4 grid gap-3">
+          <label className="label" htmlFor="del-confirm">
+            {t('account.delete.confirm', { word: expected })}
+          </label>
+          <input id="del-confirm" className="input" autoFocus autoComplete="off" value={confirmText} onChange={(e) => setConfirmText(e.target.value)} />
+          {error && <p className="text-sm text-red-500">{error}</p>}
+          <div className="flex gap-2">
+            <button type="submit" className="btn-danger" disabled={busy || confirmText.trim().toLowerCase() !== expected.toLowerCase()}>
+              {busy ? <LoaderCircle className="animate-spin" size={16} /> : <Trash2 size={16} />} {t('account.delete.final')}
+            </button>
+            <button type="button" className="btn-ghost" onClick={() => setOpen(false)} disabled={busy}>
+              {t('common.cancel')}
+            </button>
+          </div>
+        </form>
+      )}
+    </section>
+  )
+}
+
 export function SyncBadge() {
   const { t } = useT()
   const status = useAuthStore((s) => s.syncStatus)
@@ -241,6 +300,7 @@ export function AccountPage() {
           </div>
           <ProfileCard key={profile?.id ?? 'loading'} />
           <PrivacyCard />
+          <DeleteAccountCard />
         </div>
       )}
     </>
